@@ -707,6 +707,16 @@ button:disabled>.pd-emo{opacity:.45}
 .ct-deals .crm-row:first-child{border-top:0}
 @media(max-width:760px){.ct-hist>div{grid-template-columns:1fr}}
 @media(max-width:760px){#crmContacts .table{font-size:12px}}
+.ag-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.ag-nav,.ag-mode{display:flex;align-items:center;gap:4px}.ag-nav strong{margin-left:8px;font-size:15px}
+.ag-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.ag-dh{font-family:var(--f-mono);font-size:11px;color:var(--muted);text-transform:uppercase;padding:4px}
+.ag-day{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:92px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left;cursor:pointer;color:inherit;font:inherit;overflow:hidden}.ag-day b{font-size:12px}.ag-day small{font-size:11px;color:var(--muted)}
+.ag-day.out{background:#f6f7f9;opacity:.65}.ag-day.today b{color:var(--red)}.ag-day.sel{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.ag-ev{display:block;font-size:11px;line-height:1.3;padding:1px 4px;border-radius:6px;background:#f1f2f5;color:#2b2e35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag-ev.late{background:#fde7e9;color:#a60d19}.ag-ev.done{text-decoration:line-through;opacity:.6}
+.ag-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.ag-wcol{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff;min-width:0}.ag-wcol.today{border-top:3px solid var(--red)}
+.ag-row{display:flex;align-items:flex-start;gap:4px;padding:8px 0;border-top:1px solid #eef0f3}.ag-row:first-of-type{border-top:0}.ag-row.done .ag-main{text-decoration:line-through;opacity:.6}.ag-row input{margin-top:3px}
+.ag-main{flex:1;min-width:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit;padding:0}.ag-main b{display:block;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}.ag-main em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+#crmAgenda .card{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+@media(max-width:900px){.ag-week{grid-template-columns:1fr}.ag-day{min-height:56px}.ag-day .ag-ev{display:none}.ag-day small{display:none}}
 </style>
 </head><body>
 <style>[data-invite]{display:none!important}#loginBox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fcfbf9;z-index:50}#loginBox form{background:#fff;padding:28px;border-radius:12px;width:min(92vw,360px);box-shadow:0 8px 30px #0002;display:grid;gap:12px}#loginMsg{color:#b42318;font-size:.9rem;min-height:1.2em}#logoutBtn{position:fixed;top:10px;right:12px;z-index:20}/* v12: formatação, anexos estilo Facebook, edição */
@@ -955,7 +965,7 @@ input,select,textarea,.chatform input,.fbcform input[data-cinput],.composer text
  <div class="pagehead"><div><h1 id="crmH1">Painel CRM</h1></div><div class="actions pd-bar"><span class="pd-tot" id="crmTot"></span><button class="btn secondary" id="crmImport">Importar CSV</button><button class="btn secondary" id="crmExport">Exportar CSV</button><button class="btn pd-btn" id="crmAdd">+ Negócio</button></div></div>
  <div class="crm-sum hidden" id="crmSumOld"><div><span>Em aberto</span><strong id="crmStOpen">0</strong></div><div><span>Valor em aberto</span><strong id="crmStValue">0 Kz</strong></div><div><span>Ganhos</span><strong id="crmStWon">0</strong></div><div><span>Com alerta</span><strong id="crmStAlert">0</strong></div></div>
  <div class="crm-note-box crm-slim"></div>
- <div id="crmPanel"></div><div id="crmContacts" class="hidden"></div><div id="crmSoon" class="card hidden"></div><div class="card hidden" id="crmBoardCard"><div class="toolbar"><input id="crmSearch" placeholder="Pesquisar nome, código, telefone ou e-mail"><select id="crmOwnerFilter"><option value="">Todos os responsáveis</option></select><select id="crmOriginFilter"><option value="">Todas as origens</option></select><select id="crmAlertFilter"><option value="">Todos os alertas</option><option value="any">Com alerta</option><option value="none">Sem próximo passo</option><option value="late">Atrasados</option><option value="today">Para hoje</option></select></div><div id="crmBoard" class="pd-board"></div></div>
+ <div id="crmPanel"></div><div id="crmContacts" class="hidden"></div><div id="crmAgenda" class="hidden"></div><div id="crmSoon" class="card hidden"></div><div class="card hidden" id="crmBoardCard"><div class="toolbar"><input id="crmSearch" placeholder="Pesquisar nome, código, telefone ou e-mail"><select id="crmOwnerFilter"><option value="">Todos os responsáveis</option></select><select id="crmOriginFilter"><option value="">Todas as origens</option></select><select id="crmAlertFilter"><option value="">Todos os alertas</option><option value="any">Com alerta</option><option value="none">Sem próximo passo</option><option value="late">Atrasados</option><option value="today">Para hoje</option></select></div><div id="crmBoard" class="pd-board"></div></div>
 </section>
 <section class="page hidden" id="page-staff"><div class="pagehead"><div><h1>Formandos</h1></div><button class="btn" id="addStaffBtn">+ Novo formando</button></div><div class="notice" id="staffReadOnly" style="display:none">Consulta apenas: o cadastro de formandos é gerido pela administração.</div><div class="card"><div class="toolbar"><input id="staffSearch" placeholder="Pesquisar nome, cargo ou número…"><select id="staffAreaFilter"><option value="">Todas as áreas</option></select><select id="staffStatusFilter"><option value="">Todos os estados</option><option>Activo</option><option>Inactivo</option></select></div><div class="tablewrap"><table class="table"><thead><tr><th>N.º interno</th><th>Formando</th><th>Profissão / cargo</th><th>Áreas de acesso</th><th>Presença</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="staffRows"></tbody></table></div><div class="empty hidden" id="staffEmpty">Ainda não existem formandos registados.</div></div></section>
 <section class="page hidden" id="page-attendance"><div class="pagehead"><div><h1>Dia de aula</h1></div></div><div class="sat" id="satSteps"><div class="sat-s"><span class="sat-n">1</span><div><strong>Chegada</strong><em>15 min</em><button type="button" class="btn secondary small" id="satRoster">Marcar presenças</button></div></div><div class="sat-s"><span class="sat-n">2</span><div><strong>Aula e teste do dia</strong><em>90 min</em><button type="button" class="btn secondary small" id="satMat">Materiais e testes</button></div></div><div class="sat-s"><span class="sat-n">3</span><div><strong>Prática</strong><em>90 min</em><button type="button" class="btn secondary small" data-pj-open="mk">Projectar Markup</button><button type="button" class="btn secondary small" data-pj-open="ct">Projectar CRM</button></div></div><div class="sat-s"><span class="sat-n">4</span><div><strong>Fecho</strong><em>45 min</em><button type="button" class="btn secondary small" id="satScore">Registar avaliação</button><button type="button" class="btn secondary small" id="satRec">Registar a aula</button></div></div></div><div class="card"><div class="formgrid"><div class="field"><label for="attendanceSession">Sessão</label><select id="attendanceSession"></select></div></div><div id="attendanceRoster" style="margin-top:18px"></div><div class="actions" style="margin-top:15px"><button class="btn" id="saveAttendance">Guardar presenças</button><button class="btn secondary" id="markAllPresent">Marcar todos presentes</button></div></div><div class="card"><div class="cardhead"><h2>Registo da aula</h2><span class="muted smalltext">O que foi mesmo leccionado</span></div><p class="muted smalltext" style="margin:0 0 10px">O previsto é o plano da sessão; aqui regista-se o que aconteceu. Só um registo validado pode servir de base ao Treino.</p><div id="recBox"></div></div><div class="card"><div class="cardhead"><h2>Resumo de assiduidade</h2></div><div id="attendanceSummary"></div></div></section>
@@ -1634,14 +1644,14 @@ function evBlockHTML(ns,dealId,list,ok){
  if(ok===false)return head+'<p class="muted smalltext" style="margin:0">Falta executar o ficheiro m540_agendamentos.sql no Supabase.</p>';
  const now=Date.now(),L=evSort(list),today=evDay(new Date().toISOString());
  const rows=L.map(e=>{const late=!e.done&&Date.parse(e.starts_at)<now,id=esc(e.id);
-  return '<div class="ev-row'+(e.done?' done':'')+'"><input type="checkbox" data-ev-ns="'+ns+'" data-ev-done="'+id+'"'+(e.done?' checked':'')+' aria-label="Concluído"><div class="ev-b"><strong>'+esc(e.title)+'</strong><div class="muted smalltext">'+esc(evKind(e.kind))+' · '+evRel(e.starts_at)+' '+evHour(e.starts_at)+(late?' · <span class="ev-late">atrasado</span>':'')+'</div></div><button type="button" class="pd-ic danger" data-ev-ns="'+ns+'" data-ev-del="'+id+'" title="Eliminar" aria-label="Eliminar agendamento">'+PDI('trash')+'</button></div>'}).join('');
+  return '<div class="ev-row'+(e.done?' done':'')+'"><input type="checkbox" data-ev-ns="'+ns+'" data-ev-done="'+id+'"'+(e.done?' checked':'')+' aria-label="Concluído"><div class="ev-b"><strong>'+esc(e.title)+'</strong><div class="muted smalltext">'+esc(evKind(e.kind))+' · '+evRel(e.starts_at)+' '+evHour(e.starts_at)+(late?' · <span class="ev-late">atrasado</span>':'')+'</div></div>'+(e.done?'':'<button type="button" class="pd-ic" data-ev-ns="'+ns+'" data-ev-ics="'+id+'" title="Adicionar à agenda do telemóvel" aria-label="Adicionar à agenda do telemóvel"><span class="pd-emo" aria-hidden="true">'+LI('calendar')+'</span></button>')+'<button type="button" class="pd-ic danger" data-ev-ns="'+ns+'" data-ev-del="'+id+'" title="Eliminar" aria-label="Eliminar agendamento">'+PDI('trash')+'</button></div>'}).join('');
  return head+(L.length?'<div class="ev-list">'+rows+'</div>':'<p class="muted smalltext" style="margin:0 0 10px">Sem agendamentos. Marque aqui o próximo contacto.</p>')+
   '<div class="ev-new"><div class="ev-g"><select id="'+ns+'EvK" aria-label="Tipo">'+EV_KINDS.map(k=>'<option value="'+k[0]+'">'+k[1]+'</option>').join('')+'</select><input id="'+ns+'EvD" type="date" value="'+today+'" aria-label="Data"><input id="'+ns+'EvH" type="time" value="09:00" aria-label="Hora"></div><input id="'+ns+'EvT" maxlength="120" placeholder="O que fazer (ex.: ligar para confirmar a vaga)" aria-label="O que fazer"><button type="button" class="btn small" data-ev-ns="'+ns+'" data-ev-add="'+esc(dealId)+'">Agendar</button></div>'}
 function evRead(ns){const t=($(ns+'EvT').value||'').trim(),d=$(ns+'EvD').value,h=$(ns+'EvH').value||'09:00';
  if(!t){toast('Diga o que fazer.');return null}if(!d){toast('Escolha a data.');return null}
  return{kind:$(ns+'EvK').value,title:t,starts_at:evIso(d,h)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ev-ns]');if(!b||b.disabled)return;const x=EVX[b.dataset.evNs];if(!x)return;
- if(b.dataset.evAdd)x.add(b.dataset.evAdd,b);else if(b.dataset.evDel)x.del(b.dataset.evDel)});
+ if(b.dataset.evAdd)x.add(b.dataset.evAdd,b);else if(b.dataset.evIcs)evIcs(b.dataset.evNs,b.dataset.evIcs);else if(b.dataset.evDel)x.del(b.dataset.evDel)});
 document.addEventListener('change',e=>{const b=e.target;if(b&&b.dataset&&b.dataset.evDone&&b.dataset.evNs){const x=EVX[b.dataset.evNs];if(x)x.done(b.dataset.evDone,b.checked)}});
 document.head.insertAdjacentHTML('beforeend','<style id="ev-style">.ev-list{display:grid;gap:8px;margin:0 0 12px}.ev-row{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.ev-row.done{opacity:.6}.ev-row.done strong{text-decoration:line-through}.ev-b{flex:1;min-width:0;font-size:13px}.ev-late{color:#a11c27;font-weight:600}.ev-new{display:grid;gap:8px;border:1px dashed var(--line);border-radius:12px;padding:8px;background:#fff}.ev-g{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:8px}.ev-new input,.ev-new select{border:1px solid #d9dce1;border-radius:10px;padding:8px 8px;min-height:38px;width:100%;background:#fff;font-size:13px}.ev-new .btn{justify-self:end}@media(max-width:560px){.ev-g{grid-template-columns:1fr 1fr}.ev-g select{grid-column:1/-1}.ev-new input,.ev-new select{font-size:16px}}</style>');
 
@@ -1673,7 +1683,7 @@ function crmRenderBoard(){if(!$('crmBoard'))return;const q=($('crmSearch')?.valu
  const isAdmin=PROFILE&&PROFILE.role==='admin',staff=read(KEYS.staff);
  $('crmBoard').innerHTML=crmViewStages().map(st=>{const items=rows.filter(x=>crmEt(x.etapa)===st.key),tot=items.reduce((a,x)=>a+(Number(x.valorEstimado)||0),0);return `<div class="pd-col" data-crm-col="${st.key}" data-ct-col="${st.key}" style="--c:${st.color}"><div class="pd-colh"><b>${st.label}</b><span>${crmMoney(tot)} · ${items.length} ${items.length===1?'negócio':'negócios'}</span></div>${items.length?items.map(x=>crmCardHTML(x,isAdmin,staff)).join(''):'<div class="pd-empty">Sem registos</div>'}</div>`}).join('');
  if($('crmTot')){const o=rows.filter(crmIsOpen);$('crmTot').textContent=crmMoney(o.reduce((a,x)=>a+(Number(x.valorEstimado)||0),0))+' · '+o.length+(o.length===1?' negócio':' negócios')}}
-function crmRenderAll(){crmRenderBoard();crmPanelRender();ctRender()}
+function crmRenderAll(){crmRenderBoard();crmPanelRender();ctRender();crmAgRender()}
 function crmWire(){$('crmAdd').onclick=()=>CRM_VIEW==='contacts'?ctForm():crmOpenModal();$('crmExport').onclick=()=>crmExport();$('crmImport').onclick=()=>crmImportPick();['crmSearch','crmOwnerFilter','crmOriginFilter','crmAlertFilter'].forEach(id=>$(id).addEventListener('input',crmRenderBoard));$('crmModal').addEventListener('click',e=>{if(e.target===$('crmModal'))crmCloseModal()});
  document.addEventListener('click',e=>{const pp=e.target.closest&&e.target.closest('[data-crm-pop]');if(pp){CRM_POP=CRM_POP===pp.dataset.crmPop?null:pp.dataset.crmPop;crmRenderBoard();return}
  const b=e.target.closest&&e.target.closest('[data-crm-edit],[data-crm-del],[data-crm-won],[data-crm-go],[data-crm-view]');
@@ -4814,7 +4824,7 @@ function ctEvChip(d){const n=d.open?ctEvNext(d.id):null;if(!n)return '';const la
 function ctEvDraw(id){const b=g('ctEvents');if(b)b.innerHTML=evBlockHTML('ct',id,CT.ev[id],CT.evOk)}
 EVX.ct={
  async add(did,btn){const v=evRead('ct');if(!v)return;btn.disabled=true;
-  try{const r=await SB.from('av_sim_events').insert({deal_id:did,mode:CT.mode,kind:v.kind,title:v.title,starts_at:v.starts_at}).select().single();if(r.error)throw r.error;(CT.ev[did]=CT.ev[did]||[]).push(r.data);draw();toast('Agendado.')}
+  try{const r=await SB.from('av_sim_events').insert({deal_id:did,mode:CT.mode,kind:v.kind,title:v.title,starts_at:v.starts_at}).select().single();if(r.error)throw r.error;(CT.ev[did]=CT.ev[did]||[]).push(r.data);draw();toast('Agendado.');setTimeout(()=>{if(confirm('Adicionar este lembrete à agenda do telemóvel?'))evIcs('ct',r.data.id)},200)}
   catch(e){toast('Não foi possível agendar.');btn.disabled=false}},
  async done(id,on){const e=evFind(CT.ev,id);if(!e)return;
   try{const r=await SB.from('av_sim_events').update({done:on}).eq('id',id).select().single();if(r.error)throw r.error;Object.assign(e,r.data);if(on){const d=byId(CT.deals,e.deal_id);if(d)d.last_activity=todayS()}draw()}
@@ -5105,7 +5115,7 @@ var MOD_ICO={
 var MODS={
  treino:{title:'Turmas e Treinos',items:[['diag','Diagnóstico inicial'],['levels','Turmas e níveis'],['sessions','Sessões e materiais'],['bank','Treino'],['lessons','Lições do Pilar'],['liga','Liga'],['attendance','Dia de aula'],['performance','Desempenho'],['community','Comunidade'],['reports','Relatórios']]},
  pay:{title:'Pagamentos',items:[['panel','Painel'],['set','1. Definições'],['plans','2. Planos'],['pro','3. Parcelas'],['confirm','4. A confirmar'],['inv','5. Notas de pagamento']]},
- 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas'],['pipeline','Leads e negociações','Vendas'],['agenda','Agenda','Agendamento','soon'],['sequences','Sequências','Ferramentas','soon'],['calls','Chamadas','Ferramentas','soon'],['columns','Colunas personalizadas','Ferramentas','soon']]}};
+ 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas'],['pipeline','Leads e negociações','Vendas'],['agenda','Agenda','Agendamento'],['sequences','Sequências','Ferramentas','soon'],['calls','Chamadas','Ferramentas','soon'],['columns','Colunas personalizadas','Ferramentas','soon']]}};
 var MOD_PAGES={attendance:'treino',performance:'treino',community:'treino',reports:'treino'};
 var MOD_CUR=null,MOD_POP=false;
 function modTop(page){if(MOD_PAGES[page])modSync(MOD_PAGES[page],page)}
@@ -5130,19 +5140,18 @@ function modPush(page,tab){
 /* ===== CRM · vistas do menu lateral (fase 1: só visual; mesma tabela de negócios) ===== */
 var CRM_VIEW='panel',CRM_SOON_K='';
 var CRM_SOON={
- agenda:['Agenda','Calendário de chamadas, reuniões e seguimentos. Cada seguimento abre a agenda do telemóvel para criar o lembrete na agenda real, tanto para o formador como para o formando.'],
  sequences:['Sequências','Cadências de mensagens (dia 1, 7 e 30) com modelos. Ficam como lembrete para o formador enviar; não enviam sozinhas.'],
  calls:['Chamadas','Registo de chamadas com resultado e próximo passo.'],
  columns:['Colunas personalizadas','Campos extra nos negócios, criados por ti, só para o formador. O formando não os vê.']};
 function crmViewStages(){return CRM_STAGES}
 function crmTab(tab){
- if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=tab==='contacts'?'contacts':(tab==='pipeline'||tab==='leads'||tab==='deals')?'pipeline':'panel';
+ if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=tab==='contacts'?'contacts':tab==='agenda'?'agenda':(tab==='pipeline'||tab==='leads'||tab==='deals')?'pipeline':'panel';
  const v=CRM_VIEW,board=v==='pipeline';
- $('crmPanel').classList.toggle('hidden',v!=='panel');$('crmSoon').classList.toggle('hidden',v!=='soon');$('crmContacts').classList.toggle('hidden',v!=='contacts');
+ $('crmPanel').classList.toggle('hidden',v!=='panel');$('crmSoon').classList.toggle('hidden',v!=='soon');$('crmContacts').classList.toggle('hidden',v!=='contacts');$('crmAgenda').classList.toggle('hidden',v!=='agenda');
  $('crmBoardCard').classList.toggle('hidden',!board);$('crmSumOld').classList.toggle('hidden',!board);
- $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',pipeline:'Pipeline',contacts:'Contactos'})[v];
+ $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',pipeline:'Pipeline',contacts:'Contactos',agenda:'Agenda'})[v];
  ['crmImport','crmExport','crmTot'].forEach(id=>$(id)&&$(id).classList.toggle('hidden',!board));
- $('crmAdd').classList.toggle('hidden',v==='soon');$('crmAdd').textContent=v==='panel'?'+ Lead':v==='contacts'?'+ Contacto':'+ Negócio';
+ $('crmAdd').classList.toggle('hidden',v==='soon'||v==='agenda');$('crmAdd').textContent=v==='panel'?'+ Lead':v==='contacts'?'+ Contacto':'+ Negócio';
  if(v==='soon')$('crmSoon').innerHTML='<h2>'+CRM_SOON[CRM_SOON_K][0]+'</h2><p>'+CRM_SOON[CRM_SOON_K][1]+'</p><p class="muted smalltext">Em preparação: este item do menu ainda não está activo.</p>';
  if(v==='contacts')ctLoad();
  modSync('crm-pipeline',v==='soon'?CRM_SOON_K:v);crmRenderAll()}
@@ -5211,6 +5220,44 @@ document.addEventListener('click',function(e){const t=e.target;if(!t.closest)ret
  const d=t.closest('[data-ct-deal]');if(d){const x=CRM_DEALS.find(y=>y.id===d.dataset.ctDeal);if(x){crmCloseModal();crmView(x)}return}
  const r=t.closest('#crmContacts [data-ct-open]');if(r&&!t.closest('a'))ctView(r.dataset.ctOpen)});
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='ctSearch'){CT_Q=e.target.value;const p=e.target.selectionStart;ctRender();const i=$('ctSearch');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}}});
+
+/* ===== CRM · Agenda (fase 3): mês e semana sobre av_crm_events + lembrete .ics para a agenda do telemóvel ===== */
+function icsStamp(d){return new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
+const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+function icsDownload(e,who){const s=new Date(e.starts_at),en=new Date(s.getTime()+30*60000);
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Portal de Formacao AV//Agenda//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+(e.id||Date.now())+'@portal-av','DTSTAMP:'+icsStamp(Date.now()),'DTSTART:'+icsStamp(s),'DTEND:'+icsStamp(en),'SUMMARY:'+icsEsc(evKind(e.kind)+': '+e.title),who?'DESCRIPTION:'+icsEsc('Contacto: '+who):'','BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='lembrete.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function evIcs(ns,id){const e=evFind(ns==='crm'?CRM_EV:CT.ev,id);if(!e)return;const d=ns==='crm'?CRM_DEALS.find(x=>x.id===e.deal_id):byId(CT.deals,e.deal_id);icsDownload(e,d&&(d.nome||d.name))}
+var AG={mode:'month',ref:'',sel:''};
+const agKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const agAdd=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return agKey(d)};
+const agMon=k=>agAdd(k,-((new Date(k+'T12:00:00').getDay()+6)%7));
+function crmAgRender(){const el=$('crmAgenda');if(!el||CRM_VIEW!=='agenda')return;
+ if(CRM_SYNC.remote!==true){el.innerHTML='<div class="card"><p class="muted">A agenda precisa de ligação ao servidor.</p></div>';return}
+ if(CRM_EV_OK===false){el.innerHTML='<div class="card"><p class="muted">Falta executar o ficheiro m540_agendamentos.sql no Supabase.</p></div>';return}
+ const T=evDay(new Date().toISOString());if(!AG.ref)AG.ref=T;if(!AG.sel)AG.sel=T;
+ const esc=crmEscape,now=Date.now(),dn=['seg','ter','qua','qui','sex','sáb','dom'],M={};
+ Object.keys(CRM_EV||{}).forEach(k=>(CRM_EV[k]||[]).forEach(e=>{(M[evDay(e.starts_at)]=M[evDay(e.starts_at)]||[]).push(e)}));
+ Object.keys(M).forEach(k=>M[k].sort((a,b)=>String(a.starts_at).localeCompare(String(b.starts_at))));
+ const nome=e=>{const d=CRM_DEALS.find(x=>x.id===e.deal_id);return d?d.nome:'—'};
+ const chip=e=>'<span class="ag-ev'+(e.done?' done':Date.parse(e.starts_at)<now?' late':'')+'" title="'+esc(e.title)+'">'+esc(evHour(e.starts_at))+' '+esc(crmNTrunc(e.title,18))+'</span>';
+ const row=e=>'<div class="ag-row'+(e.done?' done':'')+'"><input type="checkbox" data-ag-done="'+esc(e.id)+'"'+(e.done?' checked':'')+' aria-label="Concluído"><button type="button" class="ag-main" data-ag-deal="'+esc(e.deal_id)+'"><b>'+esc(evHour(e.starts_at))+' · '+esc(e.title)+'</b><em>'+esc(evKind(e.kind))+' · '+esc(nome(e))+'</em></button>'+(e.done?'':'<button type="button" class="pd-ic" data-ag-ics="'+esc(e.id)+'" title="Adicionar à agenda do telemóvel" aria-label="Adicionar à agenda do telemóvel"><span class="pd-emo" aria-hidden="true">'+LI('calendar')+'</span></button>')+'</div>';
+ let head,body,extra='';
+ if(AG.mode==='month'){const d=new Date(AG.ref+'T12:00:00'),mm=d.getMonth(),start=agMon(agKey(new Date(d.getFullYear(),mm,1,12)));
+  head=d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+  let cells='';for(let i=0;i<42;i++){const k=agAdd(start,i),dd=new Date(k+'T12:00:00'),l=M[k]||[];cells+='<button type="button" class="ag-day'+(dd.getMonth()!==mm?' out':'')+(k===T?' today':'')+(k===AG.sel?' sel':'')+'" data-ag-day="'+k+'"><b>'+dd.getDate()+'</b>'+l.slice(0,2).map(chip).join('')+(l.length>2?'<small>+'+(l.length-2)+'</small>':'')+'</button>'}
+  body='<div class="ag-grid">'+dn.map(x=>'<div class="ag-dh">'+x+'</div>').join('')+cells+'</div>';
+  const sl=M[AG.sel]||[];extra='<div class="card"><div class="cardhead"><h2>'+(AG.sel===T?'Hoje':new Date(AG.sel+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}))+'</h2></div>'+(sl.length?sl.map(row).join(''):'<div class="crm-empty">Sem agendamentos neste dia.</div>')+'</div>'}
+ else{const s0=agMon(AG.ref);head='Semana de '+new Date(s0+'T12:00:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
+  body='<div class="ag-week">'+Array.from({length:7},(_,i)=>{const k=agAdd(s0,i),l=M[k]||[];return '<div class="ag-wcol'+(k===T?' today':'')+'"><div class="ag-dh">'+dn[i]+' '+new Date(k+'T12:00:00').getDate()+'</div>'+(l.length?l.map(row).join(''):'<div class="crm-empty">—</div>')+'</div>'}).join('')+'</div>'}
+ el.innerHTML='<div class="ag-bar"><div class="ag-nav"><button type="button" class="btn secondary small" data-ag-nav="-1" aria-label="Anterior">‹</button><button type="button" class="btn secondary small" data-ag-nav="0">Hoje</button><button type="button" class="btn secondary small" data-ag-nav="1" aria-label="Seguinte">›</button><strong>'+esc(head.charAt(0).toUpperCase()+head.slice(1))+'</strong></div><div class="ag-mode"><button type="button" class="btn small'+(AG.mode==='month'?'':' secondary')+'" data-ag-mode="month">Mês</button><button type="button" class="btn small'+(AG.mode==='week'?'':' secondary')+'" data-ag-mode="week">Semana</button></div></div>'+body+extra}
+document.addEventListener('click',function(e){const t=e.target;if(!t.closest||!t.closest('#crmAgenda'))return;let b;
+ if(b=t.closest('[data-ag-nav]')){const n=+b.dataset.agNav,T=evDay(new Date().toISOString());if(!n){AG.ref=T;AG.sel=T}else if(AG.mode==='month'){const d=new Date(AG.ref+'T12:00:00');AG.ref=agKey(new Date(d.getFullYear(),d.getMonth()+n,1,12));AG.sel=AG.ref}else AG.ref=agAdd(AG.ref,7*n);crmAgRender();return}
+ if(b=t.closest('[data-ag-mode]')){AG.mode=b.dataset.agMode;crmAgRender();return}
+ if(b=t.closest('[data-ag-day]')){AG.sel=b.dataset.agDay;crmAgRender();return}
+ if(b=t.closest('[data-ag-ics]')){evIcs('crm',b.dataset.agIcs);return}
+ if(b=t.closest('[data-ag-deal]')){const x=CRM_DEALS.find(y=>y.id===b.dataset.agDeal);if(x)crmView(x)}});
+document.addEventListener('change',async function(e){const b=e.target;if(b&&b.dataset&&b.dataset.agDone){await EVX.crm.done(b.dataset.agDone,b.checked);crmAgRender()}});
 function modGoTab(page,tab){
  if(page==='treino'){if(MOD_PAGES[tab]){navTo(tab);return}if($('page-treino').classList.contains('hidden')){const o=MOD_POP;MOD_POP=true;try{navTo('treino')}finally{MOD_POP=o}}trTab(tab)}
  else if(page==='pay'){PAY.tab=tab;payAdminRender()}
