@@ -5232,43 +5232,114 @@ function icsDownload(e,who){const s=new Date(e.starts_at),en=new Date(s.getTime(
  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Portal de Formacao AV//Agenda//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+(e.id||Date.now())+'@portal-av','DTSTAMP:'+icsStamp(Date.now()),'DTSTART:'+icsStamp(s),'DTEND:'+icsStamp(en),'SUMMARY:'+icsEsc(evKind(e.kind)+': '+e.title),who?'DESCRIPTION:'+icsEsc('Contacto: '+who):'','BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean);
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='lembrete.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function evIcs(ns,id){const e=evFind(ns==='crm'?CRM_EV:CT.ev,id);if(!e)return;const d=ns==='crm'?CRM_DEALS.find(x=>x.id===e.deal_id):byId(CT.deals,e.deal_id);icsDownload(e,d&&(d.nome||d.name))}
-var AG={mode:'month',ref:'',sel:''};
+var AG={mode:(window.innerWidth<900?'day':'week'),ref:'',sel:'',scroll:null};
 const agKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const agAdd=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return agKey(d)};
 const agMon=k=>agAdd(k,-((new Date(k+'T12:00:00').getDay()+6)%7));
+const AG_H=52,AG_KC={ligacao:['#fde7e9','#a60d19','#c8101e'],whatsapp:['#e3f4e8','#0f6b2e','#1e9e4a'],reuniao:['#e5eefc','#1a4fa8','#3b78e7'],visita:['#fdf0d9','#8a4b00','#e29a1b'],tarefa:['#eceef2','#2b2e35','#7a808c'],outro:['#f1e9f7','#5b2d82','#8e5bb5']};
+const agKc=k=>AG_KC[k]||AG_KC.outro;
+const agMin=iso=>{const t=evHour(iso).split(':');return (+t[0]||0)*60+(+t[1]||0)};
+function agTitle(){const d=new Date(AG.ref+'T12:00:00');
+ if(AG.mode==='month')return d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+ if(AG.mode==='day')return d.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const a=new Date(agMon(AG.ref)+'T12:00:00'),b=new Date(agAdd(agMon(AG.ref),6)+'T12:00:00');
+ return a.getMonth()===b.getMonth()?a.getDate()+' – '+b.toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'}):a.toLocaleDateString('pt-PT',{day:'numeric',month:'short'})+' – '+b.toLocaleDateString('pt-PT',{day:'numeric',month:'short',year:'numeric'})}
+function agLanes(L){const out=L.map(e=>({e:e,s:agMin(e.starts_at),lane:0,n:1})),ends=[];let cl=[];
+ out.forEach(o=>{if(cl.length&&ends.every(x=>x<=o.s)){cl.forEach(c=>{c.n=ends.length});ends.length=0;cl=[]}
+  let i=ends.findIndex(x=>x<=o.s);if(i<0){i=ends.length;ends.push(0)}ends[i]=o.s+30;o.lane=i;cl.push(o)});
+ cl.forEach(c=>{c.n=ends.length});return out}
 function crmAgRender(){const el=$('crmAgenda');if(!el||CRM_VIEW!=='agenda')return;
  if(CRM_SYNC.remote!==true){el.innerHTML='<div class="card"><p class="muted">A agenda precisa de ligação ao servidor.</p></div>';return}
  if(CRM_EV_OK===false){el.innerHTML='<div class="card"><p class="muted">Falta executar o ficheiro m540_agendamentos.sql no Supabase.</p></div>';return}
+ const oldSc=$('agScroll');if(oldSc)AG.scroll=oldSc.scrollTop;
  const T=evDay(new Date().toISOString());if(!AG.ref)AG.ref=T;if(!AG.sel)AG.sel=T;
  const esc=crmEscape,now=Date.now(),dn=['seg','ter','qua','qui','sex','sáb','dom'],M={};
  Object.keys(CRM_EV||{}).forEach(k=>(CRM_EV[k]||[]).forEach(e=>{(M[evDay(e.starts_at)]=M[evDay(e.starts_at)]||[]).push(e)}));
  Object.keys(M).forEach(k=>M[k].sort((a,b)=>String(a.starts_at).localeCompare(String(b.starts_at))));
  const nome=e=>{const d=CRM_DEALS.find(x=>x.id===e.deal_id);return d?d.nome:'—'};
- const chip=e=>'<span class="ag-ev'+(e.done?' done':Date.parse(e.starts_at)<now?' late':'')+'" title="'+esc(e.title)+'">'+esc(evHour(e.starts_at))+' '+esc(crmNTrunc(e.title,18))+'</span>';
  const row=e=>'<div class="ag-row'+(e.done?' done':'')+'"><input type="checkbox" data-ag-done="'+esc(e.id)+'"'+(e.done?' checked':'')+' aria-label="Concluído"><button type="button" class="ag-main" data-ag-deal="'+esc(e.deal_id)+'"><b>'+esc(evHour(e.starts_at))+' · '+esc(e.title)+'</b><em>'+esc(evKind(e.kind))+' · '+esc(nome(e))+'</em></button>'+(e.done?'':'<button type="button" class="pd-ic" data-ag-ics="'+esc(e.id)+'" title="Adicionar à agenda do telemóvel" aria-label="Adicionar à agenda do telemóvel"><span class="pd-emo" aria-hidden="true">'+LI('calendar')+'</span></button>')+'<button type="button" class="pd-ic danger" data-ag-del="'+esc(e.id)+'" title="Eliminar" aria-label="Eliminar agendamento">'+PDI('trash')+'</button></div>';
- let head,body,extra='';
- if(AG.mode==='month'){const d=new Date(AG.ref+'T12:00:00'),mm=d.getMonth(),start=agMon(agKey(new Date(d.getFullYear(),mm,1,12)));
-  head=d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
-  let cells='';for(let i=0;i<42;i++){const k=agAdd(start,i),dd=new Date(k+'T12:00:00'),l=M[k]||[];cells+='<button type="button" class="ag-day'+(dd.getMonth()!==mm?' out':'')+(k===T?' today':'')+(k===AG.sel?' sel':'')+'" data-ag-day="'+k+'"><b>'+dd.getDate()+'</b>'+l.slice(0,2).map(chip).join('')+(l.length>2?'<small>+'+(l.length-2)+'</small>':'')+'</button>'}
-  body='<div class="ag-grid">'+dn.map(x=>'<div class="ag-dh">'+x+'</div>').join('')+cells+'</div>';
-  const sl=M[AG.sel]||[];extra='<div class="card"><div class="cardhead"><h2>'+(AG.sel===T?'Hoje':new Date(AG.sel+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}))+'</h2></div>'+(sl.length?sl.map(row).join(''):'<div class="crm-empty">Sem agendamentos neste dia.</div>')+'</div>'}
- else{const s0=agMon(AG.ref);head='Semana de '+new Date(s0+'T12:00:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
-  body='<div class="ag-week">'+Array.from({length:7},(_,i)=>{const k=agAdd(s0,i),l=M[k]||[];return '<div class="ag-wcol'+(k===T?' today':'')+'"><div class="ag-dh">'+dn[i]+' '+new Date(k+'T12:00:00').getDate()+'</div>'+(l.length?l.map(row).join(''):'<div class="crm-empty">—</div>')+'</div>'}).join('')+'</div>'}
- el.innerHTML='<div class="ag-bar"><div class="ag-nav"><button type="button" class="btn secondary small" data-ag-nav="-1" aria-label="Anterior">‹</button><button type="button" class="btn secondary small" data-ag-nav="0">Hoje</button><button type="button" class="btn secondary small" data-ag-nav="1" aria-label="Seguinte">›</button><strong>'+esc(head.charAt(0).toUpperCase()+head.slice(1))+'</strong></div><div class="ag-mode"><button type="button" class="btn small'+(AG.mode==='month'?'':' secondary')+'" data-ag-mode="month">Mês</button><button type="button" class="btn small'+(AG.mode==='week'?'':' secondary')+'" data-ag-mode="week">Semana</button><button type="button" class="btn small" data-ag-new="">+ Agendar</button></div></div>'+body+extra}
+ const style=e=>{const c=agKc(e.kind);return 'background:'+c[0]+';color:'+c[1]+';border-left-color:'+c[2]};
+ const late=e=>!e.done&&Date.parse(e.starts_at)<now;
+ let body='',extra='';
+ if(AG.mode==='month'){
+  const d=new Date(AG.ref+'T12:00:00'),mm=d.getMonth(),first=new Date(d.getFullYear(),mm,1,12),start=agMon(agKey(first)),
+   weeks=Math.ceil((((first.getDay()+6)%7)+new Date(d.getFullYear(),mm+1,0).getDate())/7);
+  let cells='';
+  for(let i=0;i<weeks*7;i++){const k=agAdd(start,i),dd=new Date(k+'T12:00:00'),l=M[k]||[];
+   cells+='<div class="gm-cell'+(dd.getMonth()!==mm?' out':'')+(k===T?' today':'')+(k===AG.sel?' sel':'')+'" data-ag-cell="'+k+'"><button type="button" class="gm-n" data-ag-gotoday="'+k+'" aria-label="Ver o dia">'+dd.getDate()+'</button>'+
+    l.slice(0,3).map(e=>'<button type="button" class="gm-ev'+(e.done?' done':late(e)?' late':'')+'" data-ag-ev="'+esc(e.id)+'" style="'+style(e)+'" title="'+esc(e.title+' · '+nome(e))+'"><b>'+esc(evHour(e.starts_at))+'</b> '+esc(e.title)+'</button>').join('')+
+    (l.length>3?'<button type="button" class="gm-more" data-ag-gotoday="'+k+'">+'+(l.length-3)+' mais</button>':'')+
+    (l.length?'<span class="gm-dots">'+l.slice(0,4).map(e=>'<i style="background:'+agKc(e.kind)[2]+'"></i>').join('')+'</span>':'')+'</div>'}
+  body='<div class="gm-wrap"><div class="gm-head">'+dn.map(x=>'<div>'+x+'</div>').join('')+'</div><div class="gm-grid">'+cells+'</div></div>';
+  const sl=M[AG.sel]||[];
+  extra='<div class="card gc-dayfoot"><div class="cardhead"><h2>'+(AG.sel===T?'Hoje':new Date(AG.sel+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}))+'</h2></div>'+(sl.length?sl.map(row).join(''):'<div class="crm-empty">Sem agendamentos neste dia.</div>')+'</div>'}
+ else{
+  const days=AG.mode==='day'?[AG.ref]:Array.from({length:7},(_,i)=>agAdd(agMon(AG.ref),i));
+  const heads=days.map(k=>{const d=new Date(k+'T12:00:00');return '<div class="gc-dh'+(k===T?' today':'')+'"><span>'+dn[(d.getDay()+6)%7]+'</span><b data-ag-gotoday="'+k+'">'+d.getDate()+'</b></div>'}).join('');
+  const hours=Array.from({length:24},(_,h)=>'<div class="gc-hr" style="height:'+AG_H+'px"><span>'+(h?String(h).padStart(2,'0')+':00':'')+'</span></div>').join('');
+  const nowLine='<i class="gc-now" style="top:'+(agMin(new Date().toISOString())/60*AG_H)+'px"></i>';
+  const cols=days.map(k=>'<div class="gc-col'+(k===T?' today':'')+'" data-ag-col="'+k+'">'+agLanes(M[k]||[]).map(o=>{const e=o.e;
+   return '<button type="button" class="gc-ev'+(e.done?' done':late(e)?' late':'')+'" data-ag-ev="'+esc(e.id)+'" style="top:'+(o.s/60*AG_H)+'px;height:'+(AG_H/2-2)+'px;left:calc('+(o.lane/o.n*100)+'% + 1px);width:calc('+(100/o.n)+'% - 3px);'+style(e)+'" title="'+esc(evHour(e.starts_at)+' · '+e.title+' · '+nome(e))+'"><b>'+esc(evHour(e.starts_at))+'</b> '+esc(e.title)+(days.length===1?' · '+esc(nome(e)):'')+'</button>'}).join('')+(k===T?nowLine:'')+'</div>').join('');
+  body='<div class="gc-scroll" id="agScroll"><div class="gc-inner'+(days.length===1?' day':' week')+'" style="--n:'+days.length+'"><div class="gc-head"><div class="gc-corner"></div>'+heads+'</div><div class="gc-body"><div class="gc-times">'+hours+'</div>'+cols+'</div></div></div>'}
+ const seg=[['day','Dia'],['week','Semana'],['month','Mês']].map(m=>'<button type="button" class="gc-segb'+(AG.mode===m[0]?' on':'')+'" data-ag-mode="'+m[0]+'">'+m[1]+'</button>').join('');
+ const head=agTitle();
+ el.innerHTML='<div class="ag-bar"><div class="ag-nav"><button type="button" class="btn secondary small" data-ag-nav="0">Hoje</button><button type="button" class="btn secondary small" data-ag-nav="-1" aria-label="Anterior">‹</button><button type="button" class="btn secondary small" data-ag-nav="1" aria-label="Seguinte">›</button><strong>'+esc(head.charAt(0).toUpperCase()+head.slice(1))+'</strong></div><div class="ag-mode"><div class="gc-seg">'+seg+'</div><button type="button" class="btn small" data-ag-new="">+ Agendar</button></div></div>'+body+extra;
+ const sc=$('agScroll');if(sc){sc.scrollTop=AG.scroll!=null?AG.scroll:Math.max(7,Math.floor(agMin(new Date().toISOString())/60)-1)*AG_H;sc.addEventListener('scroll',()=>{AG.scroll=sc.scrollTop},{passive:true})}}
 document.addEventListener('click',function(e){const t=e.target;if(!t.closest||!t.closest('#crmAgenda'))return;let b;
- if(b=t.closest('[data-ag-nav]')){const n=+b.dataset.agNav,T=evDay(new Date().toISOString());if(!n){AG.ref=T;AG.sel=T}else if(AG.mode==='month'){const d=new Date(AG.ref+'T12:00:00');AG.ref=agKey(new Date(d.getFullYear(),d.getMonth()+n,1,12));AG.sel=AG.ref}else AG.ref=agAdd(AG.ref,7*n);crmAgRender();return}
- if(b=t.closest('[data-ag-mode]')){AG.mode=b.dataset.agMode;crmAgRender();return}
- if(b=t.closest('[data-ag-day]')){AG.sel=b.dataset.agDay;crmAgRender();return}
+ if(b=t.closest('[data-ag-nav]')){const n=+b.dataset.agNav,T=evDay(new Date().toISOString());
+  if(!n){AG.ref=T;AG.sel=T}else if(AG.mode==='month'){const d=new Date(AG.ref+'T12:00:00');AG.ref=agKey(new Date(d.getFullYear(),d.getMonth()+n,1,12));AG.sel=AG.ref}else{AG.ref=agAdd(AG.ref,(AG.mode==='day'?1:7)*n);AG.sel=AG.ref}
+  crmAgRender();return}
+ if(b=t.closest('[data-ag-mode]')){if(AG.mode==='month'&&AG.sel.slice(0,7)===AG.ref.slice(0,7))AG.ref=AG.sel;AG.mode=b.dataset.agMode;if(AG.mode!=='month')AG.sel=AG.ref;crmAgRender();return}
+ if(b=t.closest('[data-ag-gotoday]')){AG.mode='day';AG.ref=AG.sel=b.dataset.agGotoday;crmAgRender();return}
+ if(b=t.closest('[data-ag-ev]')){agEvOpen(b.dataset.agEv);return}
  if(b=t.closest('[data-ag-ics]')){evIcs('crm',b.dataset.agIcs);return}
  if(b=t.closest('[data-ag-del]')){EVX.crm.del(b.dataset.agDel).then(()=>crmAgRender());return}
- if(b=t.closest('[data-ag-deal]')){const x=CRM_DEALS.find(y=>y.id===b.dataset.agDeal);if(x)crmView(x)}});
+ if(b=t.closest('[data-ag-deal]')){const x=CRM_DEALS.find(y=>y.id===b.dataset.agDeal);if(x)crmView(x);return}
+ if(b=t.closest('[data-ag-col]')){const r=b.getBoundingClientRect(),m=Math.max(0,Math.min(23*60+30,Math.floor((e.clientY-r.top)/AG_H*2)*30)),hh=String(Math.floor(m/60)).padStart(2,'0'),mi=String(m%60).padStart(2,'0');AG.sel=b.dataset.agCol;agNewOpen('',b.dataset.agCol,hh+':'+mi);return}
+ if(b=t.closest('[data-ag-cell]')){const k=b.dataset.agCell;if(window.innerWidth<900){AG.sel=k;crmAgRender()}else{AG.sel=k;agNewOpen('',k,'09:00')}}});
+function agEvClose(){const m=$('agEv');if(m)m.classList.remove('open')}
+function agEvOpen(id){const e=evFind(CRM_EV,id);if(!e)return;const d=CRM_DEALS.find(x=>x.id===e.deal_id),c=agKc(e.kind),esc=crmEscape;
+ let m=$('agEv');if(!m){m=document.createElement('div');m.id='agEv';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');document.body.appendChild(m);m.addEventListener('click',agEvClick)}
+ m.dataset.id=id;
+ const day=new Date(evDay(e.starts_at)+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});
+ m.innerHTML='<div class="agn" style="border-top-color:'+c[2]+'"><h3'+(e.done?' style="text-decoration:line-through"':'')+'>'+esc(e.title)+'</h3><p class="agev-m">'+esc(evKind(e.kind))+' · '+esc(day)+' · '+esc(evHour(e.starts_at))+(e.done?' · concluído':'')+'</p>'+(d?'<p class="agev-m"><b>'+esc(d.nome)+'</b>'+(d.telefone?' · '+esc(d.telefone):'')+'</p>':'')+
+  '<div class="agev-b"><button type="button" class="btn small" data-agp="done">'+(e.done?'Reabrir':'Concluir')+'</button><button type="button" class="btn secondary small" data-agp="deal">Ver ficha</button><button type="button" class="btn secondary small" data-agp="ics">Calendário do telemóvel</button><button type="button" class="btn secondary small danger" data-agp="del">Eliminar</button><button type="button" class="btn secondary small" data-agp="close">Fechar</button></div></div>';
+ m.classList.add('open')}
+async function agEvClick(ev){const m=$('agEv'),id=m.dataset.id,b=ev.target.closest('[data-agp]');
+ if(ev.target===m){agEvClose();return}if(!b)return;const a=b.dataset.agp,e=evFind(CRM_EV,id);
+ if(a==='close'){agEvClose();return}if(!e){agEvClose();return}
+ if(a==='ics'){evIcs('crm',id);return}
+ if(a==='deal'){const x=CRM_DEALS.find(y=>y.id===e.deal_id);agEvClose();if(x)crmView(x);return}
+ if(a==='done'){await EVX.crm.done(id,!e.done);agEvClose();crmAgRender();return}
+ if(a==='del'){await EVX.crm.del(id);if(!evFind(CRM_EV,id)){agEvClose();crmAgRender()}}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){agEvClose();agNewClose()}});
+document.head.insertAdjacentHTML('beforeend','<style id="gc-style">'+
+'.ag-bar{margin-bottom:10px}.ag-mode{gap:8px}.gc-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.gc-segb{border:0;background:none;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}.gc-segb+.gc-segb{border-left:1px solid var(--line)}.gc-segb.on{background:var(--ink);color:#fff}'+
+'.gc-scroll{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:auto;max-height:max(420px,70vh);position:relative}'+
+'.gc-inner{min-width:100%}.gc-inner.week{--gcmin:0px}.gc-head,.gc-body{display:grid;grid-template-columns:52px repeat(var(--n),minmax(var(--gcmin,0px),1fr))}'+
+'.gc-head{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}.gc-corner,.gc-times{position:sticky;left:0;z-index:4;background:#fff}'+
+'.gc-dh{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-left:1px solid var(--line);font-family:var(--f-mono);font-size:11px;text-transform:uppercase;color:var(--muted)}'+
+'.gc-dh b{font:600 18px/30px var(--f-body,inherit);width:32px;height:32px;line-height:32px;text-align:center;border-radius:50%;color:var(--ink);cursor:pointer}.gc-dh b:hover{background:#f1f2f5}.gc-dh.today span{color:var(--red)}.gc-dh.today b{background:var(--red);color:#fff}'+
+'.gc-hr{position:relative}.gc-hr span{position:absolute;top:-7px;right:6px;font-size:10px;color:var(--muted);background:#fff;padding-left:2px}'+
+'.gc-col{position:relative;border-left:1px solid var(--line);height:'+(24*AG_H)+'px;cursor:pointer;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent '+(AG_H-1)+'px,var(--line) '+(AG_H-1)+'px,var(--line) '+AG_H+'px)}.gc-col.today{background-color:#fffafa}'+
+'.gc-ev{position:absolute;box-sizing:border-box;border:0;border-left:3px solid;border-radius:6px;padding:2px 5px;font:inherit;font-size:11.5px;line-height:1.25;text-align:left;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,.12)}.gc-ev:hover{filter:brightness(.96);z-index:2}.gc-ev.done{opacity:.55;text-decoration:line-through}.gc-ev.late{outline:1px solid var(--red);outline-offset:-1px}'+
+'.gc-now{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--red);z-index:3;pointer-events:none}.gc-now:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--red)}'+
+'.gm-wrap{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}.gm-head,.gm-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.gm-head div{padding:6px;text-align:center;font-family:var(--f-mono);font-size:11px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}'+
+'.gm-cell{min-height:104px;padding:4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0}.gm-cell:nth-child(7n){border-right:0}.gm-cell.out{background:#f8f9fa}.gm-cell.out .gm-n{color:var(--muted)}.gm-cell.sel{background:#fff6f6}'+
+'.gm-n{align-self:center;border:0;background:none;font:600 12px/24px inherit;width:26px;height:26px;border-radius:50%;cursor:pointer;color:var(--ink)}.gm-n:hover{background:#f1f2f5}.gm-cell.today .gm-n{background:var(--red);color:#fff}'+
+'.gm-ev{display:block;width:100%;border:0;border-left:3px solid;border-radius:4px;padding:1px 4px;font:inherit;font-size:11px;line-height:1.35;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gm-ev.done{opacity:.55;text-decoration:line-through}.gm-ev.late{outline:1px solid var(--red);outline-offset:-1px}'+
+'.gm-more{border:0;background:none;font:inherit;font-size:11px;font-weight:600;color:var(--muted);text-align:left;cursor:pointer;padding:0 4px}.gm-dots{display:none;justify-content:center;gap:3px}.gm-dots i{width:6px;height:6px;border-radius:50%}'+
+'.gc-dayfoot{display:none}'+
+'@media(max-width:900px){.gc-inner.week{--gcmin:96px}.gm-ev,.gm-more{display:none}.gm-dots{display:flex}.gm-cell{min-height:56px}.gc-dayfoot{display:block}.gc-seg .gc-segb{padding:7px 10px}}'+
+'#agEv{position:fixed;inset:0;background:rgba(23,25,29,.45);display:none;align-items:center;justify-content:center;z-index:1300;padding:12px}#agEv.open{display:flex}#agEv .agn{background:#fff;border-radius:16px;width:100%;max-width:420px;padding:18px;border-top:3px solid var(--red);display:grid;gap:8px}#agEv h3{margin:0;font-size:17px;overflow-wrap:anywhere}.agev-m{margin:0;font-size:13px;color:#55595f}.agev-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}'+
+'</style>');
 document.addEventListener('change',async function(e){const b=e.target;if(b&&b.dataset&&b.dataset.agDone){await EVX.crm.done(b.dataset.agDone,b.checked);crmAgRender()}});
 /* ===== Agenda: novo agendamento (único sítio onde se agenda no CRM real) ===== */
-function agNewOpen(dealId){
+function agNewOpen(dealId,date,time){
  const esc=crmEscape,T=evDay(new Date().toISOString()),D=(CRM_DEALS||[]).slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));
  if(!D.length){toast('Ainda não há contactos ou negócios para agendar.');return}
  let m=$('agNew');if(!m){m=document.createElement('div');m.id='agNew';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');document.body.appendChild(m)}
- m.innerHTML='<div class="agn"><h3>Novo agendamento</h3><label>Contacto<select id="agnDeal">'+(dealId?'':'<option value="">Escolher contacto…</option>')+D.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===dealId?' selected':'')+'>'+esc(x.nome)+(x.telefone?' · '+esc(x.telefone):'')+'</option>').join('')+'</select></label><label>Tipo<select id="agnKind">'+EV_KINDS.map(k=>'<option value="'+k[0]+'">'+k[1]+'</option>').join('')+'</select></label><div class="agn-g"><label>Data<input id="agnDate" type="date" value="'+esc(AG.sel||T)+'"></label><label>Hora<input id="agnTime" type="time" value="09:00"></label></div><label>O que fazer<input id="agnTitle" maxlength="120" placeholder="Ex.: ligar para confirmar a vaga"></label><div class="agn-b"><button type="button" class="btn secondary small" id="agnCancel">Cancelar</button><button type="button" class="btn small" id="agnSave">Agendar</button></div></div>';
+ m.innerHTML='<div class="agn"><h3>Novo agendamento</h3><label>Contacto<select id="agnDeal">'+(dealId?'':'<option value="">Escolher contacto…</option>')+D.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===dealId?' selected':'')+'>'+esc(x.nome)+(x.telefone?' · '+esc(x.telefone):'')+'</option>').join('')+'</select></label><label>Tipo<select id="agnKind">'+EV_KINDS.map(k=>'<option value="'+k[0]+'">'+k[1]+'</option>').join('')+'</select></label><div class="agn-g"><label>Data<input id="agnDate" type="date" value="'+esc(date||AG.sel||T)+'"></label><label>Hora<input id="agnTime" type="time" value="'+esc(time||'09:00')+'"></label></div><label>O que fazer<input id="agnTitle" maxlength="120" placeholder="Ex.: ligar para confirmar a vaga"></label><div class="agn-b"><button type="button" class="btn secondary small" id="agnCancel">Cancelar</button><button type="button" class="btn small" id="agnSave">Agendar</button></div></div>';
  m.classList.add('open');$('agnCancel').onclick=agNewClose;$('agnSave').onclick=agNewSave;m.onclick=e=>{if(e.target===m)agNewClose()};setTimeout(()=>{const t=$('agnTitle');t&&t.focus()},50)}
 function agNewClose(){const m=$('agNew');if(m)m.classList.remove('open')}
 async function agNewSave(){
