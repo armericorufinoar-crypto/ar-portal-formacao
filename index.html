@@ -5093,7 +5093,7 @@ var MOD_ICO={
 var MODS={
  treino:{title:'Turmas e Treinos',items:[['diag','Diagnóstico inicial'],['levels','Turmas e níveis'],['sessions','Sessões e materiais'],['bank','Treino'],['lessons','Lições do Pilar'],['liga','Liga'],['attendance','Dia de aula'],['performance','Desempenho'],['community','Comunidade'],['reports','Relatórios']]},
  pay:{title:'Pagamentos',items:[['panel','Painel'],['set','1. Definições'],['plans','2. Planos'],['pro','3. Parcelas'],['confirm','4. A confirmar'],['inv','5. Notas de pagamento']]},
- 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas','soon'],['leads','Leads','Vendas'],['deals','Negociações','Vendas'],['agenda','Agenda','Agendamento','soon'],['sequences','Sequências','Ferramentas','soon'],['quotes','Orçamentos e notas','Ferramentas'],['calls','Chamadas','Ferramentas','soon'],['calc','Calculadora e projecção','Ferramentas'],['fields','Campos e etapas','Configuração','soon']]}};
+ 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas','soon'],['pipeline','Leads e negociações','Vendas'],['agenda','Agenda','Agendamento','soon'],['sequences','Sequências','Ferramentas','soon'],['calls','Chamadas','Ferramentas','soon']]}};
 var MOD_PAGES={attendance:'treino',performance:'treino',community:'treino',reports:'treino'};
 var MOD_CUR=null,MOD_POP=false;
 function modTop(page){if(MOD_PAGES[page])modSync(MOD_PAGES[page],page)}
@@ -5121,19 +5121,16 @@ var CRM_SOON={
  contacts:['Contactos','Uma ficha por pessoa, com o histórico de conversas, notas e negócios. A chave é o telefone (244…), e a fusão faz-se a partir dos leads que já existem.'],
  agenda:['Agenda','Calendário de chamadas, reuniões e seguimentos. Cada seguimento abre a agenda do telemóvel para criar o lembrete na agenda real, tanto para o formador como para o formando.'],
  sequences:['Sequências','Cadências de mensagens (dia 1, 7 e 30) com modelos. Ficam como lembrete para o formador enviar; não enviam sozinhas.'],
- calls:['Chamadas','Registo de chamadas com resultado e próximo passo.'],
- fields:['Campos e etapas','Etapas, origens, motivos de perda e equipa. Colunas personalizadas só para o formador.']};
-function crmViewStages(){return CRM_VIEW==='leads'?CRM_STAGES.filter(s=>s.key==='NOVO'||s.key==='CONTACTADO'):CRM_VIEW==='deals'?CRM_STAGES.filter(s=>['PROPOSTA','GANHO','PERDIDO'].includes(s.key)):CRM_STAGES}
+ calls:['Chamadas','Registo de chamadas com resultado e próximo passo.']};
+function crmViewStages(){return CRM_STAGES}
 function crmTab(tab){
- if(tab==='quotes'){navTo('pay');return}
- if(tab==='calc'){pjOpen('mk');return}
- if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=(tab==='leads'||tab==='deals')?tab:'panel';
- const v=CRM_VIEW,board=v==='leads'||v==='deals';
+ if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=(tab==='pipeline'||tab==='leads'||tab==='deals')?'pipeline':'panel';
+ const v=CRM_VIEW,board=v==='pipeline';
  $('crmPanel').classList.toggle('hidden',v!=='panel');$('crmSoon').classList.toggle('hidden',v!=='soon');
  $('crmBoardCard').classList.toggle('hidden',!board);$('crmSumOld').classList.toggle('hidden',!board);
- $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',leads:'Leads',deals:'Negociações'})[v];
+ $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',pipeline:'Pipeline'})[v];
  ['crmImport','crmExport','crmTot'].forEach(id=>$(id)&&$(id).classList.toggle('hidden',!board));
- $('crmAdd').classList.toggle('hidden',v==='deals'||v==='soon');$('crmAdd').textContent=v==='panel'||v==='leads'?'+ Lead':'+ Negócio';
+ $('crmAdd').classList.toggle('hidden',v==='soon');$('crmAdd').textContent=v==='panel'?'+ Lead':'+ Negócio';
  if(v==='soon')$('crmSoon').innerHTML='<h2>'+CRM_SOON[CRM_SOON_K][0]+'</h2><p>'+CRM_SOON[CRM_SOON_K][1]+'</p><p class="muted smalltext">Em preparação: este item do menu ainda não está activo.</p>';
  modSync('crm-pipeline',v==='soon'?CRM_SOON_K:v);crmRenderAll()}
 function crmPanelRender(){const el=$('crmPanel');if(!el)return;
