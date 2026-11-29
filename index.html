@@ -697,6 +697,16 @@ button:disabled>.pd-emo{opacity:.45}
 #crmPanel .crm-row .crm-alert{margin:0;white-space:nowrap;flex:none}
 #crmSoon h2{margin:0 0 8px}#crmSoon p{margin:0 0 8px;max-width:620px;color:#4b4f58}
 @media(max-width:760px){#crmPanel .crm-pn{grid-template-columns:1fr}}
+#crmContacts .card{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+#crmContacts .crm-ctmerge{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#faf6f6;border-top:3px solid var(--red)}
+#crmContacts tr[data-ct-open]{cursor:pointer}#crmContacts tr[data-ct-open]:hover td{background:#faf6f6}
+#crmContacts .toolbar input{border:1px solid #d9dce1;border-radius:10px;background-color:#fff}
+.ct-hist{display:grid;gap:0}.ct-hist>div{display:grid;grid-template-columns:118px 1fr;gap:8px;padding:8px 0;border-top:1px solid #eef0f3;font-size:12.5px}.ct-hist>div:first-child{border-top:0}
+.ct-hist small{color:var(--muted);display:block}.ct-hist b{font-weight:600}
+.ct-deals .crm-row{display:flex;justify-content:space-between;gap:8px;width:100%;padding:8px 0;border:0;border-top:1px solid #eef0f3;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.ct-deals .crm-row:first-child{border-top:0}
+@media(max-width:760px){.ct-hist>div{grid-template-columns:1fr}}
+@media(max-width:760px){#crmContacts .table{font-size:12px}}
 </style>
 </head><body>
 <style>[data-invite]{display:none!important}#loginBox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fcfbf9;z-index:50}#loginBox form{background:#fff;padding:28px;border-radius:12px;width:min(92vw,360px);box-shadow:0 8px 30px #0002;display:grid;gap:12px}#loginMsg{color:#b42318;font-size:.9rem;min-height:1.2em}#logoutBtn{position:fixed;top:10px;right:12px;z-index:20}/* v12: formatação, anexos estilo Facebook, edição */
@@ -945,7 +955,7 @@ input,select,textarea,.chatform input,.fbcform input[data-cinput],.composer text
  <div class="pagehead"><div><h1 id="crmH1">Painel CRM</h1></div><div class="actions pd-bar"><span class="pd-tot" id="crmTot"></span><button class="btn secondary" id="crmImport">Importar CSV</button><button class="btn secondary" id="crmExport">Exportar CSV</button><button class="btn pd-btn" id="crmAdd">+ Negócio</button></div></div>
  <div class="crm-sum hidden" id="crmSumOld"><div><span>Em aberto</span><strong id="crmStOpen">0</strong></div><div><span>Valor em aberto</span><strong id="crmStValue">0 Kz</strong></div><div><span>Ganhos</span><strong id="crmStWon">0</strong></div><div><span>Com alerta</span><strong id="crmStAlert">0</strong></div></div>
  <div class="crm-note-box crm-slim"></div>
- <div id="crmPanel"></div><div id="crmSoon" class="card hidden"></div><div class="card hidden" id="crmBoardCard"><div class="toolbar"><input id="crmSearch" placeholder="Pesquisar nome, código, telefone ou e-mail"><select id="crmOwnerFilter"><option value="">Todos os responsáveis</option></select><select id="crmOriginFilter"><option value="">Todas as origens</option></select><select id="crmAlertFilter"><option value="">Todos os alertas</option><option value="any">Com alerta</option><option value="none">Sem próximo passo</option><option value="late">Atrasados</option><option value="today">Para hoje</option></select></div><div id="crmBoard" class="pd-board"></div></div>
+ <div id="crmPanel"></div><div id="crmContacts" class="hidden"></div><div id="crmSoon" class="card hidden"></div><div class="card hidden" id="crmBoardCard"><div class="toolbar"><input id="crmSearch" placeholder="Pesquisar nome, código, telefone ou e-mail"><select id="crmOwnerFilter"><option value="">Todos os responsáveis</option></select><select id="crmOriginFilter"><option value="">Todas as origens</option></select><select id="crmAlertFilter"><option value="">Todos os alertas</option><option value="any">Com alerta</option><option value="none">Sem próximo passo</option><option value="late">Atrasados</option><option value="today">Para hoje</option></select></div><div id="crmBoard" class="pd-board"></div></div>
 </section>
 <section class="page hidden" id="page-staff"><div class="pagehead"><div><h1>Formandos</h1></div><button class="btn" id="addStaffBtn">+ Novo formando</button></div><div class="notice" id="staffReadOnly" style="display:none">Consulta apenas: o cadastro de formandos é gerido pela administração.</div><div class="card"><div class="toolbar"><input id="staffSearch" placeholder="Pesquisar nome, cargo ou número…"><select id="staffAreaFilter"><option value="">Todas as áreas</option></select><select id="staffStatusFilter"><option value="">Todos os estados</option><option>Activo</option><option>Inactivo</option></select></div><div class="tablewrap"><table class="table"><thead><tr><th>N.º interno</th><th>Formando</th><th>Profissão / cargo</th><th>Áreas de acesso</th><th>Presença</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="staffRows"></tbody></table></div><div class="empty hidden" id="staffEmpty">Ainda não existem formandos registados.</div></div></section>
 <section class="page hidden" id="page-attendance"><div class="pagehead"><div><h1>Dia de aula</h1></div></div><div class="sat" id="satSteps"><div class="sat-s"><span class="sat-n">1</span><div><strong>Chegada</strong><em>15 min</em><button type="button" class="btn secondary small" id="satRoster">Marcar presenças</button></div></div><div class="sat-s"><span class="sat-n">2</span><div><strong>Aula e teste do dia</strong><em>90 min</em><button type="button" class="btn secondary small" id="satMat">Materiais e testes</button></div></div><div class="sat-s"><span class="sat-n">3</span><div><strong>Prática</strong><em>90 min</em><button type="button" class="btn secondary small" data-pj-open="mk">Projectar Markup</button><button type="button" class="btn secondary small" data-pj-open="ct">Projectar CRM</button></div></div><div class="sat-s"><span class="sat-n">4</span><div><strong>Fecho</strong><em>45 min</em><button type="button" class="btn secondary small" id="satScore">Registar avaliação</button><button type="button" class="btn secondary small" id="satRec">Registar a aula</button></div></div></div><div class="card"><div class="formgrid"><div class="field"><label for="attendanceSession">Sessão</label><select id="attendanceSession"></select></div></div><div id="attendanceRoster" style="margin-top:18px"></div><div class="actions" style="margin-top:15px"><button class="btn" id="saveAttendance">Guardar presenças</button><button class="btn secondary" id="markAllPresent">Marcar todos presentes</button></div></div><div class="card"><div class="cardhead"><h2>Registo da aula</h2><span class="muted smalltext">O que foi mesmo leccionado</span></div><p class="muted smalltext" style="margin:0 0 10px">O previsto é o plano da sessão; aqui regista-se o que aconteceu. Só um registo validado pode servir de base ao Treino.</p><div id="recBox"></div></div><div class="card"><div class="cardhead"><h2>Resumo de assiduidade</h2></div><div id="attendanceSummary"></div></div></section>
@@ -1663,8 +1673,8 @@ function crmRenderBoard(){if(!$('crmBoard'))return;const q=($('crmSearch')?.valu
  const isAdmin=PROFILE&&PROFILE.role==='admin',staff=read(KEYS.staff);
  $('crmBoard').innerHTML=crmViewStages().map(st=>{const items=rows.filter(x=>crmEt(x.etapa)===st.key),tot=items.reduce((a,x)=>a+(Number(x.valorEstimado)||0),0);return `<div class="pd-col" data-crm-col="${st.key}" data-ct-col="${st.key}" style="--c:${st.color}"><div class="pd-colh"><b>${st.label}</b><span>${crmMoney(tot)} · ${items.length} ${items.length===1?'negócio':'negócios'}</span></div>${items.length?items.map(x=>crmCardHTML(x,isAdmin,staff)).join(''):'<div class="pd-empty">Sem registos</div>'}</div>`}).join('');
  if($('crmTot')){const o=rows.filter(crmIsOpen);$('crmTot').textContent=crmMoney(o.reduce((a,x)=>a+(Number(x.valorEstimado)||0),0))+' · '+o.length+(o.length===1?' negócio':' negócios')}}
-function crmRenderAll(){crmRenderBoard();crmPanelRender()}
-function crmWire(){$('crmAdd').onclick=()=>crmOpenModal();$('crmExport').onclick=()=>crmExport();$('crmImport').onclick=()=>crmImportPick();['crmSearch','crmOwnerFilter','crmOriginFilter','crmAlertFilter'].forEach(id=>$(id).addEventListener('input',crmRenderBoard));$('crmModal').addEventListener('click',e=>{if(e.target===$('crmModal'))crmCloseModal()});
+function crmRenderAll(){crmRenderBoard();crmPanelRender();ctRender()}
+function crmWire(){$('crmAdd').onclick=()=>CRM_VIEW==='contacts'?ctForm():crmOpenModal();$('crmExport').onclick=()=>crmExport();$('crmImport').onclick=()=>crmImportPick();['crmSearch','crmOwnerFilter','crmOriginFilter','crmAlertFilter'].forEach(id=>$(id).addEventListener('input',crmRenderBoard));$('crmModal').addEventListener('click',e=>{if(e.target===$('crmModal'))crmCloseModal()});
  document.addEventListener('click',e=>{const pp=e.target.closest&&e.target.closest('[data-crm-pop]');if(pp){CRM_POP=CRM_POP===pp.dataset.crmPop?null:pp.dataset.crmPop;crmRenderBoard();return}
  const b=e.target.closest&&e.target.closest('[data-crm-edit],[data-crm-del],[data-crm-won],[data-crm-go],[data-crm-view]');
  if(!b){if(e.target.closest&&e.target.closest('.pd-pop'))return;const cd=e.target.closest&&e.target.closest('[data-crm-card]');if(cd){CRM_POP=null;if(!cd.classList.contains('is-expanded')){document.querySelectorAll('#crmBoard .pd-card.is-expanded').forEach(n=>n.classList.remove('is-expanded'));cd.classList.add('is-expanded')}else{crmOpenModal(CRM_DEALS.find(x=>x.id===cd.dataset.crmCard))}return}if(CRM_POP){CRM_POP=null;crmRenderBoard()}return}CRM_POP=null;if(b.dataset.crmView){crmView(CRM_DEALS.find(x=>x.id===b.dataset.crmView));return}if(b.dataset.crmGo){const [gi,gs]=b.dataset.crmGo.split('|');crmMove(gi,gs);return}if(b.dataset.crmEdit)crmOpenModal(CRM_DEALS.find(x=>x.id===b.dataset.crmEdit));if(b.dataset.crmDel)crmDelete(b.dataset.crmDel);if(b.dataset.crmWon)crmWon(b.dataset.crmWon)});
@@ -5083,17 +5093,19 @@ var MOD_ICO={
  inv:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
  contacts:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/>',
  leads:'<path d="M3 4h18l-7 8v6l-4 2v-8z"/>',
+ pipeline:'<path d="M3 4h18l-7 8v6l-4 2v-8z"/>',
  deals:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
  agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  sequences:'<path d="M4 6h16M4 12h10M4 18h6"/>',
  calls:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
  quotes:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
  calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>',
+ columns:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M19 8v8M15 12h8"/>',
  fields:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'};
 var MODS={
  treino:{title:'Turmas e Treinos',items:[['diag','Diagnóstico inicial'],['levels','Turmas e níveis'],['sessions','Sessões e materiais'],['bank','Treino'],['lessons','Lições do Pilar'],['liga','Liga'],['attendance','Dia de aula'],['performance','Desempenho'],['community','Comunidade'],['reports','Relatórios']]},
  pay:{title:'Pagamentos',items:[['panel','Painel'],['set','1. Definições'],['plans','2. Planos'],['pro','3. Parcelas'],['confirm','4. A confirmar'],['inv','5. Notas de pagamento']]},
- 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas','soon'],['pipeline','Leads e negociações','Vendas'],['agenda','Agenda','Agendamento','soon'],['sequences','Sequências','Ferramentas','soon'],['calls','Chamadas','Ferramentas','soon']]}};
+ 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas'],['pipeline','Leads e negociações','Vendas'],['agenda','Agenda','Agendamento','soon'],['sequences','Sequências','Ferramentas','soon'],['calls','Chamadas','Ferramentas','soon'],['columns','Colunas personalizadas','Ferramentas','soon']]}};
 var MOD_PAGES={attendance:'treino',performance:'treino',community:'treino',reports:'treino'};
 var MOD_CUR=null,MOD_POP=false;
 function modTop(page){if(MOD_PAGES[page])modSync(MOD_PAGES[page],page)}
@@ -5118,20 +5130,21 @@ function modPush(page,tab){
 /* ===== CRM · vistas do menu lateral (fase 1: só visual; mesma tabela de negócios) ===== */
 var CRM_VIEW='panel',CRM_SOON_K='';
 var CRM_SOON={
- contacts:['Contactos','Uma ficha por pessoa, com o histórico de conversas, notas e negócios. A chave é o telefone (244…), e a fusão faz-se a partir dos leads que já existem.'],
  agenda:['Agenda','Calendário de chamadas, reuniões e seguimentos. Cada seguimento abre a agenda do telemóvel para criar o lembrete na agenda real, tanto para o formador como para o formando.'],
  sequences:['Sequências','Cadências de mensagens (dia 1, 7 e 30) com modelos. Ficam como lembrete para o formador enviar; não enviam sozinhas.'],
- calls:['Chamadas','Registo de chamadas com resultado e próximo passo.']};
+ calls:['Chamadas','Registo de chamadas com resultado e próximo passo.'],
+ columns:['Colunas personalizadas','Campos extra nos negócios, criados por ti, só para o formador. O formando não os vê.']};
 function crmViewStages(){return CRM_STAGES}
 function crmTab(tab){
- if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=(tab==='pipeline'||tab==='leads'||tab==='deals')?'pipeline':'panel';
+ if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=tab==='contacts'?'contacts':(tab==='pipeline'||tab==='leads'||tab==='deals')?'pipeline':'panel';
  const v=CRM_VIEW,board=v==='pipeline';
- $('crmPanel').classList.toggle('hidden',v!=='panel');$('crmSoon').classList.toggle('hidden',v!=='soon');
+ $('crmPanel').classList.toggle('hidden',v!=='panel');$('crmSoon').classList.toggle('hidden',v!=='soon');$('crmContacts').classList.toggle('hidden',v!=='contacts');
  $('crmBoardCard').classList.toggle('hidden',!board);$('crmSumOld').classList.toggle('hidden',!board);
- $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',pipeline:'Pipeline'})[v];
+ $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',pipeline:'Pipeline',contacts:'Contactos'})[v];
  ['crmImport','crmExport','crmTot'].forEach(id=>$(id)&&$(id).classList.toggle('hidden',!board));
- $('crmAdd').classList.toggle('hidden',v==='soon');$('crmAdd').textContent=v==='panel'?'+ Lead':'+ Negócio';
+ $('crmAdd').classList.toggle('hidden',v==='soon');$('crmAdd').textContent=v==='panel'?'+ Lead':v==='contacts'?'+ Contacto':'+ Negócio';
  if(v==='soon')$('crmSoon').innerHTML='<h2>'+CRM_SOON[CRM_SOON_K][0]+'</h2><p>'+CRM_SOON[CRM_SOON_K][1]+'</p><p class="muted smalltext">Em preparação: este item do menu ainda não está activo.</p>';
+ if(v==='contacts')ctLoad();
  modSync('crm-pipeline',v==='soon'?CRM_SOON_K:v);crmRenderAll()}
 function crmPanelRender(){const el=$('crmPanel');if(!el)return;
  const D=CRM_DEALS,op=D.filter(crmIsOpen),mes=today().slice(0,7),esc=crmEscape;
@@ -5145,6 +5158,59 @@ function crmPanelRender(){const el=$('crmPanel');if(!el)return;
  +'<div class="card"><div class="cardhead"><h2>Leads novos</h2><span class="muted smalltext">Ainda por contactar</span></div>'
  +(novos.length?novos.slice().reverse().slice(0,8).map(x=>row(x,[x.origem,x.dataCriacao?crmDate(x.dataCriacao):''].filter(Boolean).join(' · ')||'—')).join(''):'<div class="crm-empty">Sem leads novos.</div>')+'</div></div>'}
 document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('#crmPanel [data-crm-open]');if(!b)return;const d=CRM_DEALS.find(x=>x.id===b.dataset.crmOpen);if(d)crmOpenModal(d)});
+
+/* ===== CRM · Contactos (fase 2): uma ficha por pessoa; a chave é o telefone no formato 244… ===== */
+var CT_LIST=[],CT_OK=null,CT_Q='',CT_EDIT=null;
+const ctPhone=t=>crmWaNum(t);
+const ctDeals=c=>CRM_DEALS.filter(d=>ctPhone(d.telefone)===c.phone);
+const ctSort=()=>CT_LIST.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt'));
+async function ctLoad(){try{const r=await SB.from('av_crm_contacts').select('*').order('name').limit(5000);if(r.error)throw r.error;CT_LIST=r.data||[];CT_OK=true}catch(e){CT_OK=false}ctRender()}
+function ctPending(){const have=new Set(CT_LIST.map(c=>c.phone)),g={};let nophone=0;CRM_DEALS.forEach(d=>{const n=ctPhone(d.telefone);if(!n){nophone++;return}if(!have.has(n))(g[n]=g[n]||[]).push(d)});return{g,nophone}}
+function ctRender(){const el=$('crmContacts');if(!el||CRM_VIEW!=='contacts')return;
+ if(CT_OK===false){el.innerHTML='<div class="card"><h2>Contactos</h2><p class="muted">A tabela de contactos ainda não está no servidor. Executa a migração m660_crm_contactos.sql no Supabase e volta a abrir este menu.</p></div>';return}
+ const q=CT_Q.toLowerCase(),pd=ctPending(),np=Object.keys(pd.g).length,esc=crmEscape,
+  rows=CT_LIST.filter(c=>!q||[c.name,c.phone,c.email,c.profession,c.origin].join(' ').toLowerCase().includes(q));
+ const stg=ds=>{const d=ds.slice().sort((a,b)=>String(b.dataCriacao||'').localeCompare(String(a.dataCriacao||'')))[0];return d?crmStage(d.etapa).label:''};
+ el.innerHTML=(np||pd.nophone?`<div class="card crm-ctmerge"><span>${np?`<b>${np}</b> ${np===1?'pessoa nos leads ainda sem ficha':'pessoas nos leads ainda sem ficha'}`:''}${np&&pd.nophone?' · ':''}${pd.nophone?`${pd.nophone} ${pd.nophone===1?'negócio sem telefone válido':'negócios sem telefone válido'}`:''}</span>${np?'<button type="button" class="btn" id="ctMerge">Criar fichas a partir dos leads</button>':''}</div>`:'')
+ +`<div class="card"><div class="toolbar"><input id="ctSearch" placeholder="Pesquisar nome, telefone, e-mail ou profissão" value="${esc(CT_Q)}"></div><div style="overflow-x:auto">`
+ +(rows.length?`<table class="table"><thead><tr><th>Nome</th><th>Telefone</th><th>Origem</th><th>Negócios</th><th>Consentimento</th></tr></thead><tbody>${rows.map(c=>{const ds=ctDeals(c);return `<tr data-ct-open="${esc(c.id)}"><td><b>${esc(c.name||'Sem nome')}</b>${c.profession?`<br><small class="muted">${esc(c.profession)}</small>`:''}</td><td>${crmWaLink(c.phone,'+'+c.phone)}</td><td>${esc(c.origin||'—')}</td><td>${ds.length?ds.length+' · '+esc(stg(ds)):'—'}</td><td>${c.consent_on?crmDate(c.consent_on):'—'}</td></tr>`}).join('')}</tbody></table>`:`<div class="crm-empty">${CT_LIST.length?'Nenhum contacto encontrado.':'Ainda não há contactos. Cria o primeiro ou usa os leads existentes.'}</div>`)
+ +'</div></div>'}
+function ctHist(c){const out=[],ds=ctDeals(c);ds.forEach(d=>{if(d.dataCriacao)out.push({t:d.dataCriacao+'T12:00:00',k:'Entrada',x:'Entrou como '+crmStage(d.etapa).label.toLowerCase()+' ('+(d.codigo||'sem código')+')'});(CRM_NOTES[d.id]||[]).forEach(n=>out.push({t:n.created_at,k:'Nota',x:n.body}));(CRM_EV[d.id]||[]).forEach(e=>out.push({t:e.starts_at,k:e.kind||'Agendamento',x:(e.title||'')+(e.done?' (feito)':'')}))});
+ return out.sort((a,b)=>String(b.t).localeCompare(String(a.t)))}
+function ctView(id){const c=CT_LIST.find(x=>x.id===id);if(!c)return;const esc=crmEscape,ds=ctDeals(c),h=ctHist(c),box=$('crmModalContent');CT_EDIT=id;
+ box.innerHTML=`<div class="pf-box"><div class="pf-head"><span class="pf-av">${esc(crmIni(c.name))}</span><div><h2>${esc(c.name||'Sem nome')}</h2><p>${esc(c.profession||'Profissão não indicada')}</p></div></div>
+ <div class="pf-grid"><div><label>Telefone</label><b>${crmWaLink(c.phone,'+'+c.phone)}</b></div><div><label>E-mail</label><b>${esc(c.email||'—')}</b></div><div><label>Origem</label><b>${esc(c.origin||'—')}</b></div><div><label>Consentimento</label><b>${c.consent_on?crmDate(c.consent_on):'Sem data'}</b></div></div>
+ ${c.notes?`<h3 class="pf-h">Notas do contacto</h3><div class="pf-obs">${esc(c.notes).replace(/\n/g,'<br>')}</div>`:''}
+ <h3 class="pf-h">Negócios</h3><div class="ct-deals">${ds.length?ds.map(d=>`<button type="button" class="crm-row" data-ct-deal="${esc(d.id)}"><span><b>${esc(d.codigo||'Sem código')}</b> · ${esc(crmStage(d.etapa).label)}</span><span>${Number(d.valorEstimado)>0?crmMoney(d.valorEstimado):'—'}</span></button>`).join(''):'<div class="crm-empty">Sem negócios com este telefone.</div>'}</div>
+ <h3 class="pf-h">Histórico</h3><div class="ct-hist">${h.length?h.slice(0,40).map(e=>`<div><small>${esc(crmNWhen(e.t)||'')}<br>${esc(e.k)}</small><span>${esc(crmNTrunc(e.x,220))}</span></div>`).join(''):'<div class="crm-empty">Sem histórico ainda.</div>'}</div>
+ <div class="crm-modal-foot"><span class="crm-note">${PROFILE&&PROFILE.role==='admin'?'<button type="button" class="btn secondary" id="ctDel">Eliminar</button>':''}</span><div class="actions"><button type="button" class="btn secondary" id="ctClose">Fechar</button><button type="button" class="btn" id="ctEditBtn">Editar</button></div></div></div>`;
+ $('crmModal').classList.add('open');$('crmModal').setAttribute('aria-hidden','false');$('ctClose').onclick=crmCloseModal;$('ctEditBtn').onclick=()=>ctForm(c);
+ if($('ctDel'))$('ctDel').onclick=async()=>{if(!confirm('Eliminar a ficha deste contacto? Os negócios não são alterados.'))return;try{const r=await SB.from('av_crm_contacts').delete().eq('id',c.id);if(r.error)throw r.error;CT_LIST=CT_LIST.filter(x=>x.id!==c.id);crmCloseModal();ctRender()}catch(e){toast('Não foi possível eliminar o contacto.')}}}
+function ctForm(c){const x=c||{},esc=crmEscape,box=$('crmModalContent');CT_EDIT=c?c.id:null;
+ const opt=CRM_ORIGINS.map(o=>`<option${o===x.origin?' selected':''}>${esc(o)}</option>`).join('');
+ box.innerHTML=`<form id="ctForm" class="pf-box"><h2>${c?'Editar contacto':'Novo contacto'}</h2><p class="crm-sub">A chave é o telefone. Se o número tiver 9 dígitos, junta-se o 244.</p>
+ <div class="crm-fields-grid"><div class="field"><label>Nome completo</label><input name="name" required value="${esc(x.name||'')}"></div><div class="field"><label>Telefone</label><input name="phone" type="tel" required value="${esc(x.phone||'')}"></div>
+ <div class="field"><label>E-mail</label><input name="email" type="email" value="${esc(x.email||'')}"></div><div class="field"><label>Profissão</label><input name="profession" value="${esc(x.profession||'')}"></div>
+ <div class="field"><label>Origem</label><select name="origin"><option value="">—</option>${opt}</select></div><div class="field"><label>Data do consentimento</label><input name="consent_on" type="date" value="${esc(x.consent_on||'')}"></div>
+ <div class="field full"><label>Notas</label><textarea name="notes">${esc(x.notes||'')}</textarea></div></div>
+ <div class="crm-modal-foot"><span></span><div class="actions"><button type="button" class="btn secondary" id="ctCancel">Cancelar</button><button type="submit" class="btn">Guardar</button></div></div></form>`;
+ $('crmModal').classList.add('open');$('crmModal').setAttribute('aria-hidden','false');$('ctCancel').onclick=()=>c?ctView(c.id):crmCloseModal();$('ctForm').onsubmit=ctSave}
+async function ctSave(e){e.preventDefault();const f=$('ctForm'),v=n=>f.elements[n].value.trim(),phone=ctPhone(v('phone'));
+ if(!v('name')){toast('Indica o nome.');return}if(!phone){toast('Telefone inválido: usa 9 dígitos de Angola ou o formato internacional.');return}
+ const row={name:v('name'),phone,email:v('email')||null,profession:v('profession')||null,origin:v('origin')||null,consent_on:v('consent_on')||null,notes:v('notes')||null};
+ try{const r=CT_EDIT?await SB.from('av_crm_contacts').update(row).eq('id',CT_EDIT).select().single():await SB.from('av_crm_contacts').insert(row).select().single();
+  if(r.error){toast(r.error.code==='23505'?'Já existe um contacto com este telefone.':'Não foi possível guardar o contacto.');return}
+  CT_LIST=CT_EDIT?CT_LIST.map(x=>x.id===r.data.id?r.data:x):CT_LIST.concat([r.data]);ctSort();ctRender();ctView(r.data.id)}catch(err){toast('Não foi possível guardar o contacto.')}}
+async function ctMerge(){const pd=ctPending(),ph=Object.keys(pd.g);if(!ph.length)return;
+ if(!confirm('Criar '+ph.length+(ph.length===1?' ficha':' fichas')+' de contacto a partir dos leads? Os negócios não são alterados.'))return;
+ const pick=(ds,k)=>{const x=ds.slice().sort((a,b)=>String(b.dataCriacao||'').localeCompare(String(a.dataCriacao||''))).find(d=>d[k]);return x?x[k]:null};
+ const rows=ph.map(p=>({phone:p,name:pick(pd.g[p],'nome')||'Sem nome',email:pick(pd.g[p],'email'),profession:pick(pd.g[p],'profissao'),origin:pick(pd.g[p],'origem')}));
+ try{const r=await SB.from('av_crm_contacts').insert(rows).select();if(r.error)throw r.error;CT_LIST=CT_LIST.concat(r.data||[]);ctSort();toast((r.data||[]).length+(rows.length===1?' ficha criada.':' fichas criadas.'))}catch(e){toast('Não foi possível criar as fichas.')}ctRender()}
+document.addEventListener('click',function(e){const t=e.target;if(!t.closest)return;
+ if(t.closest('#ctMerge')){ctMerge();return}
+ const d=t.closest('[data-ct-deal]');if(d){const x=CRM_DEALS.find(y=>y.id===d.dataset.ctDeal);if(x){crmCloseModal();crmView(x)}return}
+ const r=t.closest('#crmContacts [data-ct-open]');if(r&&!t.closest('a'))ctView(r.dataset.ctOpen)});
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='ctSearch'){CT_Q=e.target.value;const p=e.target.selectionStart;ctRender();const i=$('ctSearch');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}}});
 function modGoTab(page,tab){
  if(page==='treino'){if(MOD_PAGES[tab]){navTo(tab);return}if($('page-treino').classList.contains('hidden')){const o=MOD_POP;MOD_POP=true;try{navTo('treino')}finally{MOD_POP=o}}trTab(tab)}
  else if(page==='pay'){PAY.tab=tab;payAdminRender()}
