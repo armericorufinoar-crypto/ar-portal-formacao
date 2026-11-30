@@ -965,7 +965,7 @@ input,select,textarea,.chatform input,.fbcform input[data-cinput],.composer text
  <div class="pagehead"><div><h1 id="crmH1">Painel CRM</h1></div><div class="actions pd-bar"><span class="pd-tot" id="crmTot"></span><button class="btn secondary" id="crmImport">Importar CSV</button><button class="btn secondary" id="crmExport">Exportar CSV</button><button class="btn pd-btn" id="crmAdd">+ Negócio</button></div></div>
  <div class="crm-sum hidden" id="crmSumOld"><div><span>Em aberto</span><strong id="crmStOpen">0</strong></div><div><span>Valor em aberto</span><strong id="crmStValue">0 Kz</strong></div><div><span>Ganhos</span><strong id="crmStWon">0</strong></div><div><span>Com alerta</span><strong id="crmStAlert">0</strong></div></div>
  <div class="crm-note-box crm-slim"></div>
- <div id="crmPanel"></div><div id="crmContacts" class="hidden"></div><div id="crmAgenda" class="hidden"></div><div id="crmSeq" class="hidden"></div><div id="crmCalls" class="hidden"></div><div id="crmSoon" class="card hidden"></div><div class="card hidden" id="crmBoardCard"><div class="toolbar"><input id="crmSearch" placeholder="Pesquisar nome, código, telefone ou e-mail"><select id="crmOwnerFilter"><option value="">Todos os responsáveis</option></select><select id="crmOriginFilter"><option value="">Todas as origens</option></select><select id="crmAlertFilter"><option value="">Todos os alertas</option><option value="any">Com alerta</option><option value="none">Sem próximo passo</option><option value="late">Atrasados</option><option value="today">Para hoje</option></select></div><div id="crmBoard" class="pd-board"></div></div>
+ <div id="crmPanel"></div><div id="crmContacts" class="hidden"></div><div id="crmAgenda" class="hidden"></div><div id="crmSeq" class="hidden"></div><div id="crmCalls" class="hidden"></div><div id="crmCols" class="hidden"></div><div id="crmSoon" class="card hidden"></div><div class="card hidden" id="crmBoardCard"><div class="toolbar"><input id="crmSearch" placeholder="Pesquisar nome, código, telefone ou e-mail"><select id="crmOwnerFilter"><option value="">Todos os responsáveis</option></select><select id="crmOriginFilter"><option value="">Todas as origens</option></select><select id="crmAlertFilter"><option value="">Todos os alertas</option><option value="any">Com alerta</option><option value="none">Sem próximo passo</option><option value="late">Atrasados</option><option value="today">Para hoje</option></select></div><div id="crmBoard" class="pd-board"></div></div>
 </section>
 <section class="page hidden" id="page-staff"><div class="pagehead"><div><h1>Formandos</h1></div><button class="btn" id="addStaffBtn">+ Novo formando</button></div><div class="notice" id="staffReadOnly" style="display:none">Consulta apenas: o cadastro de formandos é gerido pela administração.</div><div class="card"><div class="toolbar"><input id="staffSearch" placeholder="Pesquisar nome, cargo ou número…"><select id="staffAreaFilter"><option value="">Todas as áreas</option></select><select id="staffStatusFilter"><option value="">Todos os estados</option><option>Activo</option><option>Inactivo</option></select></div><div class="tablewrap"><table class="table"><thead><tr><th>N.º interno</th><th>Formando</th><th>Profissão / cargo</th><th>Áreas de acesso</th><th>Presença</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="staffRows"></tbody></table></div><div class="empty hidden" id="staffEmpty">Ainda não existem formandos registados.</div></div></section>
 <section class="page hidden" id="page-attendance"><div class="pagehead"><div><h1>Dia de aula</h1></div></div><div class="sat" id="satSteps"><div class="sat-s"><span class="sat-n">1</span><div><strong>Chegada</strong><em>15 min</em><button type="button" class="btn secondary small" id="satRoster">Marcar presenças</button></div></div><div class="sat-s"><span class="sat-n">2</span><div><strong>Aula e teste do dia</strong><em>90 min</em><button type="button" class="btn secondary small" id="satMat">Materiais e testes</button></div></div><div class="sat-s"><span class="sat-n">3</span><div><strong>Prática</strong><em>90 min</em><button type="button" class="btn secondary small" data-pj-open="mk">Projectar Markup</button><button type="button" class="btn secondary small" data-pj-open="ct">Projectar CRM</button></div></div><div class="sat-s"><span class="sat-n">4</span><div><strong>Fecho</strong><em>45 min</em><button type="button" class="btn secondary small" id="satScore">Registar avaliação</button><button type="button" class="btn secondary small" id="satRec">Registar a aula</button></div></div></div><div class="card"><div class="formgrid"><div class="field"><label for="attendanceSession">Sessão</label><select id="attendanceSession"></select></div></div><div id="attendanceRoster" style="margin-top:18px"></div><div class="actions" style="margin-top:15px"><button class="btn" id="saveAttendance">Guardar presenças</button><button class="btn secondary" id="markAllPresent">Marcar todos presentes</button></div></div><div class="card"><div class="cardhead"><h2>Registo da aula</h2><span class="muted smalltext">O que foi mesmo leccionado</span></div><p class="muted smalltext" style="margin:0 0 10px">O previsto é o plano da sessão; aqui regista-se o que aconteceu. Só um registo validado pode servir de base ao Treino.</p><div id="recBox"></div></div><div class="card"><div class="cardhead"><h2>Resumo de assiduidade</h2></div><div id="attendanceSummary"></div></div></section>
@@ -5119,7 +5119,7 @@ var MOD_ICO={
 var MODS={
  treino:{title:'Turmas e Treinos',items:[['diag','Diagnóstico inicial'],['levels','Turmas e níveis'],['sessions','Sessões e materiais'],['bank','Treino'],['lessons','Lições do Pilar'],['liga','Liga'],['attendance','Dia de aula'],['performance','Desempenho'],['community','Comunidade'],['reports','Relatórios']]},
  pay:{title:'Pagamentos',items:[['panel','Painel'],['set','1. Definições'],['plans','2. Planos'],['pro','3. Parcelas'],['confirm','4. A confirmar'],['inv','5. Notas de pagamento']]},
- 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas'],['pipeline','Leads e negociações','Vendas'],['agenda','Agenda','Agendamento'],['sequences','Sequências','Ferramentas'],['calls','Chamadas','Ferramentas'],['columns','Colunas personalizadas','Ferramentas','soon']]}};
+ 'crm-pipeline':{title:'CRM',items:[['panel','Painel CRM','Vendas'],['contacts','Contactos','Vendas'],['pipeline','Leads e negociações','Vendas'],['agenda','Agenda','Agendamento'],['sequences','Sequências','Ferramentas'],['calls','Chamadas','Ferramentas'],['columns','Colunas personalizadas','Ferramentas']]}};
 var MOD_PAGES={attendance:'treino',performance:'treino',community:'treino',reports:'treino'};
 var MOD_CUR=null,MOD_POP=false;
 function modTop(page){if(MOD_PAGES[page])modSync(MOD_PAGES[page],page)}
@@ -5143,21 +5143,21 @@ function modPush(page,tab){
 
 /* ===== CRM · vistas do menu lateral (fase 1: só visual; mesma tabela de negócios) ===== */
 var CRM_VIEW='panel',CRM_SOON_K='';
-var CRM_SOON={
- columns:['Colunas personalizadas','Campos extra nos negócios, criados por ti, só para o formador. O formando não os vê.']};
+var CRM_SOON={};
 function crmViewStages(){return CRM_STAGES}
 function crmTab(tab){
- if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=tab==='contacts'?'contacts':tab==='agenda'?'agenda':tab==='sequences'?'sequences':tab==='calls'?'calls':(tab==='pipeline'||tab==='leads'||tab==='deals')?'pipeline':'panel';
+ if(CRM_SOON[tab]){CRM_VIEW='soon';CRM_SOON_K=tab}else CRM_VIEW=tab==='contacts'?'contacts':tab==='agenda'?'agenda':tab==='sequences'?'sequences':tab==='calls'?'calls':tab==='columns'?'columns':(tab==='pipeline'||tab==='leads'||tab==='deals')?'pipeline':'panel';
  const v=CRM_VIEW,board=v==='pipeline';
- $('crmPanel').classList.toggle('hidden',v!=='panel');$('crmSoon').classList.toggle('hidden',v!=='soon');$('crmContacts').classList.toggle('hidden',v!=='contacts');$('crmAgenda').classList.toggle('hidden',v!=='agenda');$('crmSeq').classList.toggle('hidden',v!=='sequences');$('crmCalls').classList.toggle('hidden',v!=='calls');
+ $('crmPanel').classList.toggle('hidden',v!=='panel');$('crmSoon').classList.toggle('hidden',v!=='soon');$('crmContacts').classList.toggle('hidden',v!=='contacts');$('crmAgenda').classList.toggle('hidden',v!=='agenda');$('crmSeq').classList.toggle('hidden',v!=='sequences');$('crmCalls').classList.toggle('hidden',v!=='calls');$('crmCols').classList.toggle('hidden',v!=='columns');
  $('crmBoardCard').classList.toggle('hidden',!board);$('crmSumOld').classList.toggle('hidden',!board);
- $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',pipeline:'Pipeline',contacts:'Contactos',agenda:'Agenda',sequences:'Sequências',calls:'Chamadas'})[v];
+ $('crmH1').textContent=v==='soon'?CRM_SOON[CRM_SOON_K][0]:({panel:'Painel CRM',pipeline:'Pipeline',contacts:'Contactos',agenda:'Agenda',sequences:'Sequências',calls:'Chamadas',columns:'Colunas personalizadas'})[v];
  ['crmImport','crmExport','crmTot'].forEach(id=>$(id)&&$(id).classList.toggle('hidden',!board));
- $('crmAdd').classList.toggle('hidden',v==='soon'||v==='agenda'||v==='sequences'||v==='calls');$('crmAdd').textContent=v==='panel'?'+ Lead':v==='contacts'?'+ Contacto':'+ Negócio';
+ $('crmAdd').classList.toggle('hidden',v==='soon'||v==='agenda'||v==='sequences'||v==='calls'||v==='columns');$('crmAdd').textContent=v==='panel'?'+ Lead':v==='contacts'?'+ Contacto':'+ Negócio';
  if(v==='soon')$('crmSoon').innerHTML='<h2>'+CRM_SOON[CRM_SOON_K][0]+'</h2><p>'+CRM_SOON[CRM_SOON_K][1]+'</p><p class="muted smalltext">Em preparação: este item do menu ainda não está activo.</p>';
  if(v==='contacts')ctLoad();
  if(v==='sequences')seqLoad();
  if(v==='calls')clLoad();
+ if(v==='columns')cxLoad();
  modSync('crm-pipeline',v==='soon'?CRM_SOON_K:v);crmRenderAll()}
 function crmPanelRender(){const el=$('crmPanel');if(!el)return;
  const D=CRM_DEALS,op=D.filter(crmIsOpen),mes=today().slice(0,7),esc=crmEscape;
@@ -5177,28 +5177,30 @@ var CT_LIST=[],CT_OK=null,CT_Q='',CT_EDIT=null;
 const ctPhone=t=>crmWaNum(t);
 const ctDeals=c=>CRM_DEALS.filter(d=>ctPhone(d.telefone)===c.phone);
 const ctSort=()=>CT_LIST.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt'));
-async function ctLoad(){try{const r=await SB.from('av_crm_contacts').select('*').order('name').limit(5000);if(r.error)throw r.error;CT_LIST=r.data||[];CT_OK=true}catch(e){CT_OK=false}ctRender()}
+async function ctLoad(){const cx=cxFetch();try{const r=await SB.from('av_crm_contacts').select('*').order('name').limit(5000);if(r.error)throw r.error;CT_LIST=r.data||[];CT_OK=true}catch(e){CT_OK=false}await cx;ctRender()}
 function ctPending(){const have=new Set(CT_LIST.map(c=>c.phone)),g={};let nophone=0;CRM_DEALS.forEach(d=>{const n=ctPhone(d.telefone);if(!n){nophone++;return}if(!have.has(n))(g[n]=g[n]||[]).push(d)});return{g,nophone}}
 function ctRender(){const el=$('crmContacts');if(!el||CRM_VIEW!=='contacts')return;
  if(CT_OK===false){el.innerHTML='<div class="card"><h2>Contactos</h2><p class="muted">A tabela de contactos ainda não está no servidor. Executa a migração m660_crm_contactos.sql no Supabase e volta a abrir este menu.</p></div>';return}
  const q=CT_Q.toLowerCase(),pd=ctPending(),np=Object.keys(pd.g).length,esc=crmEscape,
-  rows=CT_LIST.filter(c=>!q||[c.name,c.phone,c.email,c.profession,c.origin].join(' ').toLowerCase().includes(q));
+  cf=CX_OK===true?CX_FIELDS:[],
+  rows=CT_LIST.filter(c=>!q||[c.name,c.phone,c.email,c.profession,c.origin].concat(cf.map(f=>{const v=cxVal(c.phone,f.id);return v+' '+cxFmt(f,v)})).join(' ').toLowerCase().replace(/\u00a0/g,' ').includes(q));
  const stg=ds=>{const d=ds.slice().sort((a,b)=>String(b.dataCriacao||'').localeCompare(String(a.dataCriacao||'')))[0];return d?crmStage(d.etapa).label:''};
  el.innerHTML=(np||pd.nophone?`<div class="card crm-ctmerge"><span>${np?`<b>${np}</b> ${np===1?'pessoa nos leads ainda sem ficha':'pessoas nos leads ainda sem ficha'}`:''}${np&&pd.nophone?' · ':''}${pd.nophone?`${pd.nophone} ${pd.nophone===1?'negócio sem telefone válido':'negócios sem telefone válido'}`:''}</span>${np?'<button type="button" class="btn" id="ctMerge">Criar fichas a partir dos leads</button>':''}</div>`:'')
- +`<div class="card"><div class="toolbar"><input id="ctSearch" placeholder="Pesquisar nome, telefone, e-mail ou profissão" value="${esc(CT_Q)}"></div><div style="overflow-x:auto">`
- +(rows.length?`<table class="table"><thead><tr><th>Nome</th><th>Telefone</th><th>Origem</th><th>Negócios</th><th>Consentimento</th></tr></thead><tbody>${rows.map(c=>{const ds=ctDeals(c);return `<tr data-ct-open="${esc(c.id)}"><td><b>${esc(c.name||'Sem nome')}</b>${c.profession?`<br><small class="muted">${esc(c.profession)}</small>`:''}</td><td>${crmWaLink(c.phone,'+'+c.phone)}</td><td>${esc(c.origin||'—')}</td><td>${ds.length?ds.length+' · '+esc(stg(ds)):'—'}</td><td>${c.consent_on?crmDate(c.consent_on):'—'}</td></tr>`}).join('')}</tbody></table>`:`<div class="crm-empty">${CT_LIST.length?'Nenhum contacto encontrado.':'Ainda não há contactos. Cria o primeiro ou usa os leads existentes.'}</div>`)
+ +`<div class="card"><div class="toolbar"><input id="ctSearch" placeholder="${cf.length?'Pesquisar contactos e colunas':'Pesquisar nome, telefone, e-mail ou profissão'}" value="${esc(CT_Q)}"></div>${CX_OK==='error'?'<p class="muted smalltext">Não foi possível carregar as colunas personalizadas. Volta a abrir este menu.</p>':''}<div class="cx-scroll" style="overflow-x:auto">`
+ +(rows.length?`<table class="table"${cf.length?` style="min-width:${680+cf.length*130}px"`:''}><thead><tr><th>Nome</th><th>Telefone</th><th>Origem</th><th>Negócios</th><th>Consentimento</th>${cf.map(f=>`<th class="cx-col">${esc(f.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(c=>{const ds=ctDeals(c);return `<tr data-ct-open="${esc(c.id)}"><td><b>${esc(c.name||'Sem nome')}</b>${c.profession?`<br><small class="muted">${esc(c.profession)}</small>`:''}</td><td>${crmWaLink(c.phone,'+'+c.phone)}</td><td>${esc(c.origin||'—')}</td><td>${ds.length?ds.length+' · '+esc(stg(ds)):'—'}</td><td>${c.consent_on?crmDate(c.consent_on):'—'}</td>${cf.map(f=>{const t=cxFmt(f,cxVal(c.phone,f.id));return `<td class="cx-col cx-${f.kind}"${t.length>60?` title="${esc(t)}"`:''}>${t?esc(crmNTrunc(t,60)):'—'}</td>`}).join('')}</tr>`}).join('')}</tbody></table>`:`<div class="crm-empty">${CT_LIST.length?'Nenhum contacto encontrado.':'Ainda não há contactos. Cria o primeiro ou usa os leads existentes.'}</div>`)
  +'</div></div>'}
 function ctHist(c){const out=[],ds=ctDeals(c);ds.forEach(d=>{if(d.dataCriacao)out.push({t:d.dataCriacao+'T12:00:00',k:'Entrada',x:'Entrou como '+crmStage(d.etapa).label.toLowerCase()+' ('+(d.codigo||'sem código')+')'});(CRM_NOTES[d.id]||[]).forEach(n=>out.push({t:n.created_at,k:'Nota',x:n.body}));(CRM_EV[d.id]||[]).forEach(e=>out.push({t:e.starts_at,k:e.kind||'Agendamento',x:(e.title||'')+(e.done?' (feito)':'')}))});
  return out.sort((a,b)=>String(b.t).localeCompare(String(a.t)))}
 function ctView(id){const c=CT_LIST.find(x=>x.id===id);if(!c)return;const esc=crmEscape,ds=ctDeals(c),h=ctHist(c),box=$('crmModalContent');CT_EDIT=id;
  box.innerHTML=`<div class="pf-box"><div class="pf-head"><span class="pf-av">${esc(crmIni(c.name))}</span><div><h2>${esc(c.name||'Sem nome')}</h2><p>${esc(c.profession||'Profissão não indicada')}</p></div></div>
  <div class="pf-grid"><div><label>Telefone</label><b>${crmWaLink(c.phone,'+'+c.phone)}</b></div><div><label>E-mail</label><b>${esc(c.email||'—')}</b></div><div><label>Origem</label><b>${esc(c.origin||'—')}</b></div><div><label>Consentimento</label><b>${c.consent_on?crmDate(c.consent_on):'Sem data'}</b></div></div>
+ ${cxViewHtml(c)}
  ${c.notes?`<h3 class="pf-h">Notas do contacto</h3><div class="pf-obs">${esc(c.notes).replace(/\n/g,'<br>')}</div>`:''}
  <h3 class="pf-h">Negócios</h3><div class="ct-deals">${ds.length?ds.map(d=>`<button type="button" class="crm-row" data-ct-deal="${esc(d.id)}"><span><b>${esc(d.codigo||'Sem código')}</b> · ${esc(crmStage(d.etapa).label)}</span><span>${Number(d.valorEstimado)>0?crmMoney(d.valorEstimado):'—'}</span></button>`).join(''):'<div class="crm-empty">Sem negócios com este telefone.</div>'}</div>
  <h3 class="pf-h">Histórico</h3><div class="ct-hist">${h.length?h.slice(0,40).map(e=>`<div><small>${esc(crmNWhen(e.t)||'')}<br>${esc(e.k)}</small><span>${esc(crmNTrunc(e.x,220))}</span></div>`).join(''):'<div class="crm-empty">Sem histórico ainda.</div>'}</div>
  <div class="crm-modal-foot"><span class="crm-note">${PROFILE&&PROFILE.role==='admin'?'<button type="button" class="btn secondary" id="ctDel">Eliminar</button>':''}</span><div class="actions"><button type="button" class="btn secondary" id="ctClose">Fechar</button><button type="button" class="btn" id="ctEditBtn">Editar</button></div></div></div>`;
  $('crmModal').classList.add('open');$('crmModal').setAttribute('aria-hidden','false');$('ctClose').onclick=crmCloseModal;$('ctEditBtn').onclick=()=>ctForm(c);
- if($('ctDel'))$('ctDel').onclick=async()=>{if(!confirm('Eliminar a ficha deste contacto? Os negócios não são alterados.'))return;try{const r=await SB.from('av_crm_contacts').delete().eq('id',c.id);if(r.error)throw r.error;CT_LIST=CT_LIST.filter(x=>x.id!==c.id);crmCloseModal();ctRender()}catch(e){toast('Não foi possível eliminar o contacto.')}}}
+ if($('ctDel'))$('ctDel').onclick=async()=>{if(!confirm('Eliminar a ficha deste contacto? '+(CX_VALS[c.phone]&&Object.keys(CX_VALS[c.phone]).length?'Os valores das colunas personalizadas deste contacto também são eliminados. ':'')+'Os negócios não são alterados.'))return;try{const r=await SB.from('av_crm_contacts').delete().eq('id',c.id);if(r.error)throw r.error;CT_LIST=CT_LIST.filter(x=>x.id!==c.id);CX_SEQ++;delete CX_VALS[c.phone];crmCloseModal();ctRender()}catch(e){toast('Não foi possível eliminar o contacto.')}}}
 function ctForm(c){const x=c||{},esc=crmEscape,box=$('crmModalContent');CT_EDIT=c?c.id:null;
  const opt=CRM_ORIGINS.map(o=>`<option${o===x.origin?' selected':''}>${esc(o)}</option>`).join('');
  box.innerHTML=`<form id="ctForm" class="pf-box"><h2>${c?'Editar contacto':'Novo contacto'}</h2><p class="crm-sub">A chave é o telefone. Se o número tiver 9 dígitos, junta-se o 244.</p>
@@ -5206,14 +5208,21 @@ function ctForm(c){const x=c||{},esc=crmEscape,box=$('crmModalContent');CT_EDIT=
  <div class="field"><label>E-mail</label><input name="email" type="email" value="${esc(x.email||'')}"></div><div class="field"><label>Profissão</label><input name="profession" value="${esc(x.profession||'')}"></div>
  <div class="field"><label>Origem</label><select name="origin"><option value="">—</option>${opt}</select></div><div class="field"><label>Data do consentimento</label><input name="consent_on" type="date" value="${esc(x.consent_on||'')}"></div>
  <div class="field full"><label>Notas</label><textarea name="notes">${esc(x.notes||'')}</textarea></div></div>
+ ${cxFormHtml(c)}
  <div class="crm-modal-foot"><span></span><div class="actions"><button type="button" class="btn secondary" id="ctCancel">Cancelar</button><button type="submit" class="btn">Guardar</button></div></div></form>`;
  $('crmModal').classList.add('open');$('crmModal').setAttribute('aria-hidden','false');$('ctCancel').onclick=()=>c?ctView(c.id):crmCloseModal();$('ctForm').onsubmit=ctSave}
 async function ctSave(e){e.preventDefault();const f=$('ctForm'),v=n=>f.elements[n].value.trim(),phone=ctPhone(v('phone'));
  if(!v('name')){toast('Indica o nome.');return}if(!phone){toast('Telefone inválido: usa 9 dígitos de Angola ou o formato internacional.');return}
+ const cx=cxRead(f);if(cx.error){toast(cx.error);return}
+ const prev=CT_EDIT&&CT_LIST.find(x=>x.id===CT_EDIT),btn=f.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;
  const row={name:v('name'),phone,email:v('email')||null,profession:v('profession')||null,origin:v('origin')||null,consent_on:v('consent_on')||null,notes:v('notes')||null};
  try{const r=CT_EDIT?await SB.from('av_crm_contacts').update(row).eq('id',CT_EDIT).select().single():await SB.from('av_crm_contacts').insert(row).select().single();
-  if(r.error){toast(r.error.code==='23505'?'Já existe um contacto com este telefone.':'Não foi possível guardar o contacto.');return}
-  CT_LIST=CT_EDIT?CT_LIST.map(x=>x.id===r.data.id?r.data:x):CT_LIST.concat([r.data]);ctSort();ctRender();ctView(r.data.id)}catch(err){toast('Não foi possível guardar o contacto.')}}
+  if(r.error){toast(r.error.code==='23505'?'Já existe um contacto com este telefone.':'Não foi possível guardar o contacto.');btn.disabled=false;return}
+  CT_LIST=CT_EDIT?CT_LIST.map(x=>x.id===r.data.id?r.data:x):CT_LIST.concat([r.data]);CT_EDIT=r.data.id;ctSort();
+  /* telefone alterado: no servidor os valores seguem o número novo; faz o mesmo no ecrã */
+  if(prev&&prev.phone!==r.data.phone&&CX_VALS[prev.phone]){CX_SEQ++;CX_VALS[r.data.phone]=CX_VALS[prev.phone];delete CX_VALS[prev.phone]}
+  if(cx.changes.length){try{await cxSaveValues(r.data.phone,cx.changes)}catch(x){ctRender();btn.disabled=false;toast('O contacto foi guardado, mas os campos personalizados não. Carrega em Guardar para tentar de novo.');return}}
+  ctRender();ctView(r.data.id)}catch(err){toast('Não foi possível guardar o contacto.');btn.disabled=false}}
 async function ctMerge(){const pd=ctPending(),ph=Object.keys(pd.g);if(!ph.length)return;
  if(!confirm('Criar '+ph.length+(ph.length===1?' ficha':' fichas')+' de contacto a partir dos leads? Os negócios não são alterados.'))return;
  const pick=(ds,k)=>{const x=ds.slice().sort((a,b)=>String(b.dataCriacao||'').localeCompare(String(a.dataCriacao||''))).find(d=>d[k]);return x?x[k]:null};
@@ -5224,6 +5233,92 @@ document.addEventListener('click',function(e){const t=e.target;if(!t.closest)ret
  const d=t.closest('[data-ct-deal]');if(d){const x=CRM_DEALS.find(y=>y.id===d.dataset.ctDeal);if(x){crmCloseModal();crmView(x)}return}
  const r=t.closest('#crmContacts [data-ct-open]');if(r&&!t.closest('a'))ctView(r.dataset.ctOpen)});
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='ctSearch'){CT_Q=e.target.value;const p=e.target.selectionStart;ctRender();const i=$('ctSearch');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}}});
+
+/* ===== CRM · Colunas personalizadas (m664): campos extra nos contactos, só admin e formador ===== */
+var CX_FIELDS=[],CX_VALS={},CX_OK=null,CX_SEQ=0,CX_BUSY=false,CX_EDIT=null,CX_NEW={name:'',kind:'text',opts:''};
+const CX_KINDS={text:'Texto',number:'Número',date:'Data',list:'Lista'};
+const cxAdmin=()=>!!(PROFILE&&PROFILE.role==='admin');
+const cxSort=()=>CX_FIELDS.sort((a,b)=>(a.position-b.position)||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+const cxCount=id=>Object.keys(CX_VALS).filter(p=>CX_VALS[p][id]!=null).length;
+const cxOpts=t=>{const seen=new Set();return String(t||'').split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>{const k=x.toLowerCase();if(!x||seen.has(k))return false;seen.add(k);return true})};
+/* o Supabase devolve no máximo um bloco de linhas por pedido: lê até vir vazio */
+async function cxAllValues(){const out=[];for(let from=0;;){const r=await SB.from('av_crm_field_values').select('*').order('phone').order('field_id').range(from,from+999);if(r.error)throw r.error;const L=r.data||[];if(!L.length)return out;out.push(...L);from+=L.length}}
+async function cxFetch(){const seq=++CX_SEQ;
+ try{const f=await SB.from('av_crm_fields').select('*').order('position');if(f.error)throw f.error;const L=await cxAllValues();if(seq!==CX_SEQ)return;
+  const v={};L.forEach(x=>{(v[x.phone]=v[x.phone]||{})[x.field_id]=x.value});CX_FIELDS=(f.data||[]).slice();cxSort();CX_VALS=v;CX_OK=true}
+ catch(e){if(seq!==CX_SEQ)return;CX_OK=e&&(e.code==='42P01'||e.code==='PGRST205')?'missing':'error'}}
+async function cxLoad(){await cxFetch();cxRender()}
+/* valores: guardados como texto (número com ponto decimal, data aaaa-mm-dd) */
+function cxFmt(f,v){if(v==null||v==='')return '';if(f.kind==='date')return /^\d{4}-\d{2}-\d{2}$/.test(v)?crmDate(v):v;
+ if(f.kind==='number'){const m=/^(-?)(\d+)(?:\.(\d+))?$/.exec(v);return m?m[1]+m[2].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(m[3]?','+m[3]:''):v}return v}
+/* aceita «1 500,50», «1.500,50», «1.500.000» e «1500.5»; devolve null se não for número */
+function cxNum(t){let n=String(t||'').replace(/\s/g,'');if(!n)return '';
+ if(n.includes(',')){if(!/^-?(\d+|\d{1,3}(\.\d{3})+),\d+$/.test(n))return null;n=n.replace(/\./g,'').replace(',','.')}else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(n))n=n.replace(/\./g,'');
+ return /^-?\d+(\.\d+)?$/.test(n)?n:null}
+const cxVal=(phone,id)=>(CX_VALS[phone]&&CX_VALS[phone][id])||'';
+function cxViewHtml(c){const esc=crmEscape;if(CX_OK==='error')return '<h3 class="pf-h">Campos personalizados</h3><div class="crm-empty">Não foi possível carregar estes campos.</div>';
+ if(CX_OK!==true||!CX_FIELDS.length)return '';
+ return '<h3 class="pf-h">Campos personalizados</h3><div class="pf-grid cx-view">'+CX_FIELDS.map(f=>'<div><label>'+esc(f.name)+'</label><b>'+esc(cxFmt(f,cxVal(c.phone,f.id))||'—')+'</b></div>').join('')+'</div>'}
+function cxFormHtml(c){const esc=crmEscape;if(CX_OK!==true||!CX_FIELDS.length)return '';
+ return '<h3 class="pf-h">Campos personalizados</h3><div class="crm-fields-grid">'+CX_FIELDS.map(f=>{const v=c?cxVal(c.phone,f.id):'',nm='cx_'+f.id,a=' name="'+esc(nm)+'" id="'+esc(nm)+'" data-cx-field="'+esc(f.id)+'" data-cx-old="'+esc(v)+'"';let i;
+  if(f.kind==='list'){const o=Array.isArray(f.options)?f.options:[];i='<select'+a+'><option value="">—</option>'+o.map(x=>'<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')+(v&&!o.includes(v)?'<option value="'+esc(v)+'" selected>'+esc(v)+' (fora da lista)</option>':'')+'</select>'}
+  else if(f.kind==='date')i='<input type="date"'+a+' value="'+esc(v)+'">';
+  else if(f.kind==='number')i='<input type="text" inputmode="decimal" maxlength="30"'+a+' value="'+esc(v.replace('.',','))+'">';
+  else i='<input type="text" maxlength="500"'+a+' value="'+esc(v)+'">';
+  return '<div class="field"><label for="'+esc(nm)+'">'+esc(f.name)+'</label>'+i+'</div>'}).join('')+'</div>'}
+/* só devolve o que foi alterado no formulário; um erro de preenchimento trava a gravação toda */
+function cxRead(form){const out=[];for(const el of form.querySelectorAll('[data-cx-field]')){const f=CX_FIELDS.find(x=>x.id===el.dataset.cxField);if(!f)continue;
+  if(f.kind==='date'&&el.validity&&el.validity.badInput)return{error:'Data incompleta em «'+f.name+'».'};
+  let v=el.value.trim();if(f.kind==='number'){v=cxNum(v);if(v===null)return{error:'Em «'+f.name+'» escreve só um número, por exemplo 1500 ou 1500,50.'}}
+  const old=el.dataset.cxOld||'';if(v!==old)out.push({id:f.id,value:v})}return{changes:out}}
+async function cxSaveValues(phone,changes){CX_SEQ++;
+ const set=changes.filter(x=>x.value!==''),del=changes.filter(x=>x.value==='').map(x=>x.id);
+ if(set.length){const r=await SB.from('av_crm_field_values').upsert(set.map(x=>({field_id:x.id,phone,value:x.value})),{onConflict:'field_id,phone'});if(r.error)throw r.error;
+  const m=CX_VALS[phone]=CX_VALS[phone]||{};set.forEach(x=>{m[x.id]=x.value})}
+ if(del.length){const r=await SB.from('av_crm_field_values').delete().eq('phone',phone).in('field_id',del);if(r.error)throw r.error;if(CX_VALS[phone])del.forEach(id=>{delete CX_VALS[phone][id]})}}
+function cxOptsError(o){if(!o.length)return 'Escreve pelo menos uma opção para a lista.';if(o.length>50)return 'A lista pode ter no máximo 50 opções.';if(o.some(x=>x.length>80))return 'Cada opção pode ter no máximo 80 caracteres.';return ''}
+function cxRender(){const el=$('crmCols');if(!el||CRM_VIEW!=='columns')return;const esc=crmEscape;
+ if(CX_OK!==true){el.innerHTML=CX_OK===null?'<div class="card"><p class="muted">A carregar…</p></div>':'<div class="card"><h2>Colunas personalizadas</h2><p class="muted">'+(CX_OK==='missing'?'As tabelas das colunas personalizadas ainda não estão no servidor. Executa a migração m664_crm_colunas_personalizadas.sql no Supabase e volta a abrir este menu.':'Não foi possível carregar as colunas. Verifica a ligação e volta a abrir este menu.')+'</p></div>';return}
+ const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:'',pos=foc&&document.activeElement.selectionStart;
+ const filled=Object.keys(CX_VALS).filter(p=>Object.keys(CX_VALS[p]).length).length,dis=CX_BUSY?' disabled':'';
+ const row=(f,i)=>{const n=cxCount(f.id),o=Array.isArray(f.options)?f.options:[];
+  if(CX_EDIT&&CX_EDIT.id===f.id)return '<form class="cx-it cx-edit" id="cxEditForm"><div class="field"><label for="cxEName">Nome da coluna</label><input id="cxEName" maxlength="40" required value="'+esc(CX_EDIT.name)+'"></div>'+(f.kind==='list'?'<div class="field"><label for="cxEOpts">Opções (uma por linha)</label><textarea id="cxEOpts" rows="5">'+esc(CX_EDIT.opts)+'</textarea></div>':'')+'<p class="muted smalltext">Tipo: '+CX_KINDS[f.kind]+' (não pode ser alterado)</p><div class="cx-b"><button type="button" class="btn secondary small" data-cx-cancel'+dis+'>Cancelar</button><button type="submit" class="btn small"'+dis+'>Guardar</button></div></form>';
+  return '<div class="cx-it"><div class="cx-mv"><button type="button" class="pd-ic" data-cx-up="'+esc(f.id)+'" aria-label="Subir '+esc(f.name)+'" title="Subir"'+(i===0||CX_BUSY?' disabled':'')+'>↑</button><button type="button" class="pd-ic" data-cx-down="'+esc(f.id)+'" aria-label="Descer '+esc(f.name)+'" title="Descer"'+(i===CX_FIELDS.length-1||CX_BUSY?' disabled':'')+'>↓</button></div><div class="cx-main"><div class="cx-h"><b>'+esc(f.name)+'</b><span class="cx-kind">'+CX_KINDS[f.kind]+'</span></div>'+(f.kind==='list'?'<p class="cx-opts">'+o.map(esc).join(' · ')+'</p>':'')+'<p class="muted smalltext">'+(n===0?'Sem valores preenchidos':n===1?'Preenchida em 1 contacto':'Preenchida em '+n+' contactos')+'</p></div><div class="cx-b"><button type="button" class="btn secondary small" data-cx-edit="'+esc(f.id)+'"'+dis+'>Editar</button>'+(cxAdmin()?'<button type="button" class="pd-ic danger" data-cx-del="'+esc(f.id)+'" title="Eliminar coluna" aria-label="Eliminar '+esc(f.name)+'"'+dis+'>'+PDI('trash')+'</button>':'')+'</div></div>'};
+ el.innerHTML='<div class="crm-sum sq-sum"><div><span>Colunas criadas</span><strong>'+CX_FIELDS.length+'</strong></div><div><span>Do tipo lista</span><strong>'+CX_FIELDS.filter(f=>f.kind==='list').length+'</strong></div><div><span>Contactos com dados</span><strong>'+filled+'</strong></div></div>'
+ +'<div class="card"><div class="cardhead"><h2>Nova coluna</h2></div><form id="cxNewForm" class="cx-new"><div class="field"><label for="cxName">Nome da coluna</label><input id="cxName" maxlength="40" required placeholder="Ex.: Empresa onde trabalha" value="'+esc(CX_NEW.name)+'"></div><div class="field"><label for="cxKind">Tipo</label><select id="cxKind">'+Object.keys(CX_KINDS).map(k=>'<option value="'+k+'"'+(CX_NEW.kind===k?' selected':'')+'>'+CX_KINDS[k]+'</option>').join('')+'</select></div>'+(CX_NEW.kind==='list'?'<div class="field cx-full"><label for="cxOptsIn">Opções (uma por linha)</label><textarea id="cxOptsIn" rows="4" placeholder="Comércio&#10;Serviços&#10;Indústria">'+esc(CX_NEW.opts)+'</textarea></div>':'')+'<div class="cx-full cx-b"><button type="submit" class="btn small"'+dis+'>Criar coluna</button></div></form></div>'
+ +'<div class="card"><div class="cardhead"><h2>Colunas</h2><span class="muted smalltext">A ordem aqui é a ordem na ficha e na lista</span></div>'+(CX_FIELDS.length?CX_FIELDS.map(row).join(''):'<div class="crm-empty">Ainda não há colunas. Cria a primeira acima.</div>')+'<p class="muted smalltext cx-foot">Os valores preenchem-se na ficha de cada contacto. Só o administrador e o formador os vêem.</p></div>';
+ if(foc){const i=$(foc);if(i){i.focus();try{if(pos!=null)i.setSelectionRange(pos,pos)}catch(e){}}}}
+async function cxRun(fn,fail){if(CX_BUSY)return;CX_BUSY=true;CX_SEQ++;cxRender();
+ try{await fn()}catch(e){toast(e&&e.code==='23505'?'Já existe uma coluna com este nome.':fail);CX_BUSY=false;await cxFetch()}
+ CX_BUSY=false;cxRender()}
+function cxCreate(){const name=CX_NEW.name.replace(/\s+/g,' ').trim(),kind=CX_NEW.kind,opts=kind==='list'?cxOpts(CX_NEW.opts):[];
+ if(!name){toast('Indica o nome da coluna.');return}if(kind==='list'){const m=cxOptsError(opts);if(m){toast(m);return}}
+ const position=CX_FIELDS.reduce((m,f)=>Math.max(m,f.position),0)+1;
+ cxRun(async()=>{const r=await SB.from('av_crm_fields').insert({name,kind,options:opts,position}).select().single();if(r.error)throw r.error;CX_FIELDS.push(r.data);cxSort();CX_NEW={name:'',kind:'text',opts:''};toast('Coluna criada.')},'Não foi possível criar a coluna.')}
+function cxSaveEdit(){const f=CX_EDIT&&CX_FIELDS.find(x=>x.id===CX_EDIT.id);if(!f)return;const name=CX_EDIT.name.replace(/\s+/g,' ').trim(),row={name};
+ if(!name){toast('Indica o nome da coluna.');return}
+ if(f.kind==='list'){const o=cxOpts(CX_EDIT.opts),m=cxOptsError(o);if(m){toast(m);return}row.options=o;
+  const out=Object.keys(CX_VALS).filter(p=>CX_VALS[p][f.id]!=null&&!o.includes(CX_VALS[p][f.id])).length;
+  if(out&&!confirm((out===1?'1 contacto tem um valor que deixa':out+' contactos têm valores que deixam')+' de estar na lista. O valor mantém-se na ficha até o alterares. Guardar?'))return}
+ cxRun(async()=>{const r=await SB.from('av_crm_fields').update(row).eq('id',f.id).select().single();if(r.error)throw r.error;Object.assign(f,r.data);CX_EDIT=null;toast('Coluna guardada.')},'Não foi possível guardar a coluna.')}
+function cxMove(id,dir){const i=CX_FIELDS.findIndex(f=>f.id===id),j=i+dir;if(i<0||j<0||j>=CX_FIELDS.length)return;
+ const L=CX_FIELDS.slice();[L[i],L[j]]=[L[j],L[i]];
+ cxRun(async()=>{for(let n=0;n<L.length;n++){if(L[n].position===n+1)continue;const r=await SB.from('av_crm_fields').update({position:n+1}).eq('id',L[n].id).select().single();if(r.error)throw r.error;L[n].position=n+1}CX_FIELDS=L;cxSort()},'Não foi possível mudar a ordem.')}
+function cxDelete(id){const f=CX_FIELDS.find(x=>x.id===id);if(!f||!cxAdmin()||CX_BUSY)return;const n=cxCount(id);
+ if(!confirm('Eliminar a coluna «'+f.name+'»? '+(n===0?'Não tem valores preenchidos.':n===1?'O valor preenchido em 1 contacto é apagado.':'Os valores preenchidos em '+n+' contactos são apagados.')+' Não é possível anular.'))return;
+ cxRun(async()=>{const r=await SB.from('av_crm_fields').delete().eq('id',id).select();if(r.error)throw r.error;if(!(r.data||[]).length)throw new Error('sem permissão');
+  CX_FIELDS=CX_FIELDS.filter(x=>x.id!==id);Object.keys(CX_VALS).forEach(p=>{delete CX_VALS[p][id]});if(CX_EDIT&&CX_EDIT.id===id)CX_EDIT=null;toast('Coluna eliminada.')},'Não foi possível eliminar a coluna.')}
+document.addEventListener('click',function(e){const t=e.target;if(!t.closest||!t.closest('#crmCols'))return;let b;
+ if(b=t.closest('[data-cx-up]')){cxMove(b.dataset.cxUp,-1);return}
+ if(b=t.closest('[data-cx-down]')){cxMove(b.dataset.cxDown,1);return}
+ if(b=t.closest('[data-cx-edit]')){const f=CX_FIELDS.find(x=>x.id===b.dataset.cxEdit);if(f){CX_EDIT={id:f.id,name:f.name,opts:(f.options||[]).join('\n')};cxRender();const i=$('cxEName');if(i)i.focus()}return}
+ if(t.closest('[data-cx-cancel]')){CX_EDIT=null;cxRender();return}
+ if(b=t.closest('[data-cx-del]'))cxDelete(b.dataset.cxDel)});
+document.addEventListener('input',function(e){const t=e.target;if(!t||!t.id)return;
+ if(t.id==='cxName')CX_NEW.name=t.value;else if(t.id==='cxOptsIn')CX_NEW.opts=t.value;else if(t.id==='cxEName'&&CX_EDIT)CX_EDIT.name=t.value;else if(t.id==='cxEOpts'&&CX_EDIT)CX_EDIT.opts=t.value});
+document.addEventListener('change',function(e){const t=e.target;if(t&&t.id==='cxKind'){CX_NEW.kind=t.value;cxRender();const i=$('cxKind');if(i)i.focus()}});
+document.addEventListener('submit',function(e){const f=e.target;if(!f||(f.id!=='cxNewForm'&&f.id!=='cxEditForm'))return;e.preventDefault();if(f.id==='cxNewForm')cxCreate();else cxSaveEdit()});
+document.head.insertAdjacentHTML('beforeend','<style id="cx-style">#crmContacts td.cx-col{max-width:220px;overflow-wrap:anywhere}#crmContacts td.cx-number,#crmContacts td.cx-date{white-space:nowrap}#ctForm .pf-h{margin-top:16px}.cx-view b{white-space:pre-wrap}#crmCols .card{margin-bottom:14px}#page-crm-pipeline #crmCols .crm-sum{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:760px){#page-crm-pipeline #crmCols .crm-sum>div{padding:10px}}.cx-new{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}.cx-new .field,.cx-edit .field{margin:0}.cx-full{grid-column:1/-1}.cx-b{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.cx-it{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.cx-it:first-of-type{border-top:0}.cx-mv{display:flex;gap:4px;flex:none}.cx-mv .pd-ic:disabled{opacity:.3;cursor:default}.cx-main{flex:1;min-width:0}.cx-main p{margin:4px 0 0}.cx-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cx-h b{overflow-wrap:anywhere}.cx-kind{font-family:var(--f-mono);font-size:11px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 8px}.cx-opts{font-size:12px;color:#4b4f58;overflow-wrap:anywhere}.cx-edit{display:grid;gap:10px}.cx-edit p{margin:0}.cx-foot{margin:12px 0 0}@media(max-width:760px){.cx-new{grid-template-columns:1fr}.cx-it{flex-wrap:wrap}.cx-it .cx-main{flex:1 1 60%}.cx-it>.cx-b{flex:1 1 100%}}</style>');
 
 /* ===== CRM · Agenda (fase 3): mês e semana sobre av_crm_events + lembrete .ics para a agenda do telemóvel ===== */
 function icsStamp(d){return new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
