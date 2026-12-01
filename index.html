@@ -4575,12 +4575,11 @@ const ICON_UP='<svg viewBox="0 0 24 24" width="46" height="46" fill="none" strok
 /* ---------- Estrutura ---------- */
 const ICON_SAVE='<span class="pd-emo" aria-hidden="true">'+LI('save',18)+'</span>';
 const ICON_FOLDER='<span class="pd-emo" aria-hidden="true">'+LI('folder',18)+'</span>';
-const TABS=[['sim','Simulador']];
 function shell(){
- lsEnsure();root().innerHTML='<div class="mk-tabs" role="tablist">'+TABS.map(t=>'<button type="button" role="tab" data-mk-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'<button type="button" class="mk-flink" data-mk-tab="fichas" aria-label="Fichas guardadas" title="Fichas guardadas">'+ICON_FOLDER+'</button></div>'+
+ lsEnsure();root().innerHTML='<div class="mk-tabs"><button type="button" class="mk-flink" data-mk-tab="fichas" aria-label="Fichas guardadas" title="Fichas guardadas">'+ICON_FOLDER+'</button></div>'+
  '<div id="mkPanel"></div>';draw()}
 function draw(){
- lsEnsure();root().querySelectorAll('[data-mk-tab]').forEach(b=>{const on=b.dataset.mkTab===S.tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on)});
+ lsEnsure();root().querySelectorAll('[data-mk-tab]').forEach(b=>{const on=b.dataset.mkTab===S.tab;b.classList.toggle('active',on)});
  const p=g('mkPanel');
  if(S.tab==='sim'){p.innerHTML=simHTML();drawSim()}
  else{p.innerHTML=fichasHTML();fichasLoad()}}
@@ -5218,7 +5217,7 @@ window.ctCalc={stats:()=>stats()};
 'use strict';
 const g=id=>document.getElementById(id);
 const TOOLS=[
- {k:'mk',n:1,t:'Simulador de Markup',d:'Descubra o preço certo a partir do custo e treine com 5 exercícios.',time:'≈ 20 min',open:()=>window.mkOpen&&window.mkOpen(),root:'mkRoot'},
+ {k:'mk',n:1,t:'Simulador de Markup',d:'Descubra o preço certo a partir do custo.',time:'≈ 20 min',open:()=>window.mkOpen&&window.mkOpen(),root:'mkRoot'},
  {k:'ct',n:2,t:'CRM de treino',d:'Pratique contactos, follow-ups e negócios num cenário de treino, sem riscos.',time:'≈ 25 min',open:()=>window.ctOpen&&window.ctOpen(),root:'ctRoot'}];
 let cur=null;
 function home(){
