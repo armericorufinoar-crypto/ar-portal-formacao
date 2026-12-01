@@ -2244,7 +2244,7 @@ H=['Nome','Aula','Abre','Fecha','Estado'];
 c.innerHTML=ev.length?(au.length?sec('Aulas',au.length,tb(['Aula','Data','Local','Estado'],au.map(e=>`<tr><td>${esc(e.t)}</td><td>${esc(calStart(e))}</td><td>${esc(e.loc||'—')}</td><td>${calTag(e.st)}</td></tr>`).join(''))):'')+(tsx.length?sec('Testes',tsx.length,tb(['Teste','Aula','Abre','Fecha','Estado'],tsx.map(prazo).join(''))):'')+(ac.length?sec('Actividades',ac.length,tb(H.map((x,i)=>i===0?'Actividade':x),ac.map(prazo).join(''))):''):'<div class="empty">Ainda não há aulas ou prazos agendados.</div>'}
 const k=$('stCrit');if(k)k.innerHTML=stCritHTML(staff.id)}
 const TOUR=[['Hoje','Aqui vê a próxima aula, o treino do dia, os próximos prazos e os avisos da formação.'],['Percurso','Os materiais por área, o simulador, o treino diário e a Evolução, onde vê o progresso de cada aula (Explorar, Praticar, Partilhar e Avaliação) e pode usar «Buscar».'],['Resultados','As suas notas, o calendário de prazos, como é avaliado e o resumo do que já sabe.'],['Comunidade','Avisos da equipa, dúvidas e partilhas com a turma e o formador.'],['Conta','Os seus dados e os pagamentos.']];
-function tourOpen(i){let o=$('stTour');if(!o){o=document.createElement('div');o.id='stTour';o.className='stTour';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o)}const t=TOUR[i];o.innerHTML=`<div class="stTourBox"><small>PASSO ${i+1} DE ${TOUR.length}</small><h3>${t[0]}</h3><p>${t[1]}</p><div class="actions"><button type="button" class="btn secondary small" data-tour-close>Fechar</button>${i<TOUR.length-1?`<button type="button" class="btn small" data-tour-go="${i+1}">Seguinte</button>`:''}</div></div>`;o.classList.remove('hidden');stTab(['today','materials','pauta','forum','profile'][i])}
+function tourOpen(i){let o=$('stTour');if(!o){o=document.createElement('div');o.id='stTour';o.className='stTour';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o)}const t=TOUR[i];o.innerHTML=`<div class="stTourBox"><small>PASSO ${i+1} DE ${TOUR.length}</small><h3>${t[0]}</h3><p>${t[1]}</p><div class="actions"><button type="button" class="btn secondary small" data-tour-close>Fechar</button>${i<TOUR.length-1?`<button type="button" class="btn small" data-tour-go="${i+1}">Seguinte</button>`:''}</div></div>`;o.classList.remove('hidden');stTab(['today','materials','pauta','forum','profile'][i],true)}
 function tourClose(){const o=$('stTour');if(o)o.classList.add('hidden');try{localStorage.setItem('av_tour_'+USER.id,'1')}catch(e){}stTab('today')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-tour-close]')){tourClose();return}const g=e.target.closest('[data-tour-go]');if(g)tourOpen(Number(g.dataset.tourGo))});
 /* --- Hoje simplificado: 1 acção principal + lista curta "A seguir" --- */
@@ -2815,7 +2815,9 @@ document.addEventListener('keydown',e=>{if(ST_TAB!=='diagnosis'||(e.key!=='Arrow
 async function drawStudentDiagnosis(){const box=$('stDiagnosis');if(!box)return;const mine=ATT.filter(a=>a.staffId===PROFILE.staff_id).sort((a,b)=>ts(b.at)-ts(a.at));if(!mine.length){box.innerHTML='<div class="empty">Ainda não existem testes submetidos para gerar o diagnóstico.</div>';return}let out=[];for(const a of mine){const m=MAT.find(x=>x.id===a.materialId);if(!m)continue;if(m.testPurpose==='diagnostico'){try{const p=await fetchInitialProfile(a.materialId);if(p){out.push({label:(m.title||'Diagnóstico')+' · '+fmtDT(a.at),html:initialProfileHTML(p)});continue}}catch(e){out.push({label:(m.title||'Diagnóstico')+' · '+fmtDT(a.at),html:'<div class="notice">O diagnóstico inicial foi submetido, mas não foi possível reconstruir agora o perfil individual. Abra «Ver a minha resposta» e consulte o separador Diagnóstico.</div>'});continue}}if(!COMP_OK)continue;try{const comps=await fetchStudentDiagnosis(a.materialId);if(comps.length){DIAG_CACHE=comps;let items=[];try{const g=await SB.rpc('av_get_test',{p_material:a.materialId});if(!g.error&&g.data&&Array.isArray(g.data.review))items=g.data.review}catch(_){}const title=m.title||'Teste',when=fmtDT(a.at);out.push({label:title+' · '+when,html:`<div class="matpanel"><h3>${esc(title)} · ${esc(when)}</h3>${diagActionsHTML(a.id,comps,title,when,items)}${diagnosisRowsHTML(comps,items)}<h4>Recomendações</h4>${recommendationRowsHTML(comps,items)}</div>`})}}catch(e){}}out.reverse();const keep=DIAG_PANELS[DIAG_I]&&DIAG_PANELS[DIAG_I].key;DIAG_PANELS=out;const k=out.findIndex(x=>x.label===keep);DIAG_I=k>=0?k:out.length-1;drawDiagNav(box)}
  const ST_GROUPS={today:{tabs:[['today','Hoje']]},percurso:{tabs:[['learn','Aprender'],['train','Treino diário'],['materials','Aulas e materiais'],['prat','Simulador']]},pauta:{tabs:[['pauta','As minhas notas'],['calendar','Calendário e critérios'],['diagnosis','O que já sei']]},forum:{tabs:[['forum','Comunidade']]},conta:{tabs:[['profile','Os meus dados'],['evolucao','Evolução'],['billing','Pagamentos']]}};
 const stGroupOf=t=>Object.keys(ST_GROUPS).find(g=>ST_GROUPS[g].tabs.some(x=>x[0]===t))||'today';
-async function stTab(t){if((t==='forum'&&!UI.comunidade)||((t==='pauta'||t==='calendar')&&!UI.resultados))t='today';ST_TAB=t;const gr=stGroupOf(t),sub=$('stSub');if(sub){const tb=ST_GROUPS[gr].tabs;sub.classList.toggle('hidden',tb.length<2);sub.innerHTML=tb.length<2?'':tb.map(x=>`<button type="button" class="${x[0]===t?'active':''}" data-st-tab="${x[0]}">${x[1]}</button>`).join('')}if(t==='today'&&window.__stDraw)window.__stDraw();if(t==='materials'||t==='evolucao'){if(t==='materials'&&window.__stAulas)window.__stAulas();if(TRS.state)trEvoRender();else if(typeof trStudentOpen==='function')trStudentOpen()}if((t==='calendar'||t==='forum')&&window.__stF3)window.__stF3();document.querySelectorAll('[data-st-page]').forEach(p=>p.classList.toggle('hidden',p.dataset.stPage!==t));document.querySelectorAll('#stNav [data-st-tab]').forEach(b=>b.classList.toggle('active',stGroupOf(b.dataset.stTab)===gr));if(t==='diagnosis'){await drawStudentDiagnosis();dgSummaryDraw()}if(t==='billing')payStudentOpen();if(t==='learn')lnOpen();if(t==='train')trStudentOpen();if(t==='prat'&&window.prOpen)prOpen();if(t==='forum'){const f=$('stForumPosts');f.scrollTop=f.scrollHeight;initClamps(f);markNotifSeen()}{const h=$('studentName'),ph=h&&h.closest('.pagehead');if(ph)ph.classList.toggle('hidden',t!=='today')}window.scrollTo({top:0})}
+async function stTab(t,abrir){if((t==='forum'&&!UI.comunidade)||((t==='pauta'||t==='calendar')&&!UI.resultados))t='today';ST_TAB=t;const gr=stGroupOf(t),sub=$('stSub');if(sub){const tb=ST_GROUPS[gr].tabs;sub.classList.toggle('hidden',tb.length<2||(gr==='percurso'&&!abrir));sub.innerHTML=tb.length<2?'':tb.map(x=>`<button type="button" class="${x[0]===t?'active':''}" data-st-tab="${x[0]}">${x[1]}</button>`).join('')}if(t==='today'&&window.__stDraw)window.__stDraw();if(t==='materials'||t==='evolucao'){if(t==='materials'&&window.__stAulas)window.__stAulas();if(TRS.state)trEvoRender();else if(typeof trStudentOpen==='function')trStudentOpen()}if((t==='calendar'||t==='forum')&&window.__stF3)window.__stF3();document.querySelectorAll('[data-st-page]').forEach(p=>p.classList.toggle('hidden',p.dataset.stPage!==t));document.querySelectorAll('#stNav [data-st-tab]').forEach(b=>b.classList.toggle('active',stGroupOf(b.dataset.stTab)===gr));stSeta();if(t==='diagnosis'){await drawStudentDiagnosis();dgSummaryDraw()}if(t==='billing')payStudentOpen();if(t==='learn')lnOpen();if(t==='train')trStudentOpen();if(t==='prat'&&window.prOpen)prOpen();if(t==='forum'){const f=$('stForumPosts');f.scrollTop=f.scrollHeight;initClamps(f);markNotifSeen()}{const h=$('studentName'),ph=h&&h.closest('.pagehead');if(ph)ph.classList.toggle('hidden',t!=='today')}window.scrollTo({top:0})}
+/* a seta no «Percurso» mostra se a barra está aberta ou recolhida */
+function stSeta(){const b=document.querySelector('#stNav [data-st-tab="learn"]'),s=$('stSub');if(!b||!s)return;if(stGroupOf(ST_TAB)==='percurso')b.setAttribute('aria-expanded',String(!s.classList.contains('hidden')));else b.removeAttribute('aria-expanded')}
 function stApplyUI(){document.querySelectorAll('#stNav [data-st-tab]').forEach(b=>{const t=b.dataset.stTab;b.classList.toggle('hidden',(t==='forum'&&!UI.comunidade)||(t==='pauta'&&!UI.resultados))})}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){const k=a.dataset.act;if(k==='msg')toggleMsg();else if(k==='bell')toggleBell();else if(k==='av'){const m=a.parentElement.querySelector('.avmenu'),open=m.classList.contains('hidden');closePanels();if(open)m.classList.remove('hidden')}else if(k==='logout')logout();return}
 if(e.target.closest('[data-close-panels]')){closePanels();return}
@@ -2823,7 +2825,7 @@ const mo=e.target.closest('[data-msg-open]');if(mo){PRIV_ACTIVE=mo.dataset.msgOp
 if(e.target.closest('#msgBack')){MSG_VIEW='list';renderMsgPanel();return}
 const nt=e.target.closest('[data-notif-test]');if(nt){const mid=nt.dataset.notifTest,sid=nt.dataset.notifSess;closePanels();if(isStaffUser()&&sid&&sessionById(sid)){navTo('sessions');openMatModal(sid);RES_MAT=mid;drawMatList();const bx=$('matModal').querySelector('.modalbox');if(bx)bx.scrollTop=0}return}
 if(e.target.closest('[data-notif-go]')){closePanels();if(isStaffUser()){navTo('community');renderCommunity()}else stTab('forum');return}
-const st=e.target.closest('[data-st-tab]');if(st){stTab(st.dataset.stTab);closePanels();return}
+const st=e.target.closest('[data-st-tab]');if(st){const principal=!!st.closest('#stNav')&&st.dataset.stTab==='learn';if(principal&&stGroupOf(ST_TAB)==='percurso'){$('stSub').classList.toggle('hidden');stSeta()}else stTab(st.dataset.stTab,principal);closePanels();return}
 if(!e.target.closest('.dropdown')&&!e.target.closest('.avwrap'))closePanels()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanels()});
 
@@ -4544,7 +4546,7 @@ const MODES=[['markup','Markup'],['margem','Margem'],['completo','Preço complet
 const DEF=()=>({tab:'sim',mode:'',
  calc:{custo:'',val:''},
  m:{nome:'',custos:[{n:'Materiais',v:''}],fixos:'',vendas:'',imposto:'',comissao:'',margem:'30',desc:['0','10','20']}});
-let S=DEF(),RES=null,BUSY=false,EX={list:null,att:{},cur:null,err:null,loading:false,failedAt:0},FICHAS=[],FDB=true;
+let S=DEF(),RES=null,BUSY=false,FICHAS=[],FDB=true;
 let LS_USER=null;
 function lsLoad(){S=DEF();RES=null;try{const x=JSON.parse(localStorage.getItem(lsk(LS_KEY))||'null');
  if(x&&x.m){const d=DEF();S.mode=['markup','margem','completo'].includes(x.mode)?x.mode:'';S.calc.custo=(x.calc&&x.calc.custo)||'';S.m=Object.assign(d.m,x.m);if(!Array.isArray(S.m.custos)||!S.m.custos.length)S.m.custos=d.m.custos}}catch(e){}}
@@ -4561,7 +4563,7 @@ const ICON_UP='<svg viewBox="0 0 24 24" width="46" height="46" fill="none" strok
 /* ---------- Estrutura ---------- */
 const ICON_SAVE='<span class="pd-emo" aria-hidden="true">'+LI('save',18)+'</span>';
 const ICON_FOLDER='<span class="pd-emo" aria-hidden="true">'+LI('folder',18)+'</span>';
-const TABS=[['sim','Simulador'],['ex','Exercícios']];
+const TABS=[['sim','Simulador']];
 function shell(){
  lsEnsure();root().innerHTML='<div class="mk-tabs" role="tablist">'+TABS.map(t=>'<button type="button" role="tab" data-mk-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'<button type="button" class="mk-flink" data-mk-tab="fichas" aria-label="Fichas guardadas" title="Fichas guardadas">'+ICON_FOLDER+'</button></div>'+
  '<div id="mkPanel"></div>';draw()}
@@ -4569,7 +4571,6 @@ function draw(){
  lsEnsure();root().querySelectorAll('[data-mk-tab]').forEach(b=>{const on=b.dataset.mkTab===S.tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on)});
  const p=g('mkPanel');
  if(S.tab==='sim'){p.innerHTML=simHTML();drawSim()}
- else if(S.tab==='ex'){p.innerHTML=exHTML();exLoad()}
  else{p.innerHTML=fichasHTML();fichasLoad()}}
 
 /* ---------- 1. Simulador guiado (formulário à esquerda, informação e resultado à direita) ---------- */
@@ -4660,45 +4661,6 @@ function eqOut(){const m=S.m,mo=model(m),o=g('mkEqOut');if(!o)return;
  '<div class="mk-note">Um desconto parece pequeno no preço mas é grande na margem: é preciso vender muito mais para ganhar o mesmo.</div>';
  o.innerHTML=h}
 
-/* ---------- 4. Exercícios ---------- */
-const exDone=id=>(EX.att[id]||{}).ok;
-function exHTML(){return '<div id="mkExBody"><div class="empty">A carregar exercícios…</div></div>'}
-async function exLoad(){
- if((EX.list===null||(EX.err&&Date.now()-EX.failedAt>10000))&&!EX.loading){EX.loading=true;
-  try{const a=await SB.from('av_sim_exercises').select('id,code,level,position,title,statement,unit').eq('active',true).order('position');
-   if(a.error)throw a.error;EX.list=a.data||[];
-   let q=SB.from('av_sim_attempts').select('exercise_id,correct,created_at');if(USER&&USER.id)q=q.eq('user_id',USER.id);const b=await q.order('created_at');
-   EX.att={};(b.data||[]).forEach(r=>{const x=EX.att[r.exercise_id]||(EX.att[r.exercise_id]={n:0,ok:false});x.n++;if(r.correct)x.ok=true});EX.err=null}
-  catch(e){EX.err=String((e&&e.message)||e||'erro');EX.list=[];EX.failedAt=Date.now()}
-  EX.loading=false}
- if(S.tab==='ex')exDraw()}
-function exDraw(){const b=g('mkExBody');if(!b)return;
- if(EX.err&&!EX.list.length){b.innerHTML='<div class="card"><div class="cardhead"><h2>Exercícios</h2></div><div class="empty">Os exercícios ainda não estão disponíveis. Peça ao formador para activar o simulador.</div></div>';return}
- if(!EX.list.length){b.innerHTML='<div class="card"><div class="cardhead"><h2>Exercícios</h2></div><div class="empty">Ainda não há exercícios publicados.</div></div>';return}
- const done=EX.list.filter(e=>exDone(e.id)).length,L={1:'Nível 1 · Conceitos',2:'Nível 2 · Negócios reais',3:'Nível 3 · Decisões'};
- let h='<div class="card"><div class="cardhead"><h2>Exercícios</h2><span class="muted smalltext">'+done+' de '+EX.list.length+' resolvidos</span></div><div class="mk-bar"><i style="width:'+Math.round(done/EX.list.length*100)+'%"></i></div>'+
- '<p class="muted smalltext">Treino livre: não conta para a nota.</p>';
- [1,2,3].forEach(l=>{const xs=EX.list.filter(e=>e.level===l);if(!xs.length)return;
-  h+='<h3 class="mk-h">'+L[l]+'</h3><div class="mk-exlist">'+xs.map(e=>{const a=EX.att[e.id]||{},cur=EX.cur===e.id;
-   return '<div class="mk-ex'+(a.ok?' ok':'')+(cur?' open':'')+'"><button type="button" class="mk-exh" data-mk-ex="'+e.id+'" aria-expanded="'+cur+'"><span class="mk-ck">'+(a.ok?'✓':e.position)+'</span><span>'+esc(e.title)+'</span></button>'+
-   (cur?'<div class="mk-exb"><p>'+esc(e.statement)+'</p><form data-mk-form="'+e.id+'" class="mk-exf"><div class="mk-in"><input name="a" inputmode="decimal" autocomplete="off" placeholder="A sua resposta" aria-label="Resposta"><span>'+esc(e.unit)+'</span></div><button class="btn small">Verificar</button></form><div class="mk-fb" id="mkFb"></div></div>':'')+'</div>'}).join('')+'</div>'});
- b.innerHTML=h+'</div>'}
-async function exCheck(id,raw,form){
- const v=num(raw),fb=g('mkFb');if(!isFinite(v)){fb.innerHTML='<div class="mk-note mk-bad">Escreva um número.</div>';return}
- const btn=form.querySelector('button');btn.disabled=true;fb.innerHTML='<div class="muted smalltext">A verificar…</div>';
- try{const r=await SB.rpc('av_sim_check',{p_exercise:id,p_answer:v});if(r.error)throw r.error;const d=r.data||{};
-  const x=EX.att[id]||(EX.att[id]={n:0,ok:false});x.n=d.attempts||x.n+1;if(d.correct)x.ok=true;
-  let h;
-  if(d.correct)h='<div class="mk-note mk-good"><strong>Certo.</strong> '+esc(d.explanation||'')+'</div>';
-  else{h='<div class="mk-note mk-bad"><strong>Ainda não.</strong> '+esc(d.hint||'Reveja o cálculo.')+'</div>';
-   if(d.explanation)h+='<div class="mk-note"><strong>Resolução:</strong> '+esc(d.explanation)+'</div>'}
-  fb.innerHTML=h;
-  const done=EX.list.filter(e=>exDone(e.id)).length,hd=root().querySelector('.cardhead .muted');if(hd)hd.textContent=done+' de '+EX.list.length+' resolvidos';
-  const bar=root().querySelector('.mk-bar i');if(bar)bar.style.width=Math.round(done/EX.list.length*100)+'%';
-  const ex=root().querySelector('.mk-ex.open');if(ex&&d.correct){ex.classList.add('ok');const ck=ex.querySelector('.mk-ck');if(ck)ck.textContent='✓'}}
- catch(e){fb.innerHTML='<div class="mk-note mk-bad">Não foi possível verificar agora. Tente de novo.</div>'}
- btn.disabled=false}
-
 /* ---------- 5. Fichas ---------- */
 function fichasHTML(){return '<div class="card"><div class="cardhead"><h2>Fichas guardadas</h2><button type="button" class="btn secondary small" data-mk-tab="sim">← Voltar</button></div><div id="mkFichas"><div class="empty">A carregar…</div></div></div>'}
 function lsFichas(){try{const x=JSON.parse(localStorage.getItem(lsk(LS_FICHAS))||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}}
@@ -4740,7 +4702,6 @@ async function onClick(e){const t=e.target.closest('button');if(!t)return;
  if(t.hasAttribute('data-mk-add')){addCost();return}
  if(t.dataset.mkDel!==undefined){delCost(+t.dataset.mkDel);return}
  if(t.hasAttribute('data-mk-save')){fichaSave();return}
- if(t.dataset.mkEx){EX.cur=EX.cur===t.dataset.mkEx?null:t.dataset.mkEx;exDraw();return}
  const fid=t.dataset.mkLoad||t.dataset.mkPrint||t.dataset.mkCsv||t.dataset.mkRm;
  if(fid){const f=FICHAS.find(x=>String(x.id)===fid);if(!f)return;
   if(t.dataset.mkLoad){if(f.data&&f.data.k==='s'){S.mode=f.data.mode;S.calc.custo=f.data.c;S.calc.val=f.data.v;RES=null;save();S.tab='sim';draw();RES=compute();renderSide()}else{S.m=Object.assign(DEF().m,JSON.parse(JSON.stringify(f.data.m)));S.mode='completo';RES=null;save();S.tab='sim';draw()}toast('Ficha aberta.')}
@@ -4750,11 +4711,10 @@ async function onClick(e){const t=e.target.closest('button');if(!t)return;
    if(String(f.id).startsWith('L')){const l=lsFichas().filter(x=>x.id!==f.id);try{localStorage.setItem(lsk(LS_FICHAS),JSON.stringify(l))}catch(_){}}
    else{const r=await SB.from('av_sim_pricing').delete().eq('id',f.id);if(r.error){toast('Não foi possível eliminar.');return}}
    FICHAS=FICHAS.filter(x=>x.id!==f.id);fichasDraw()}}}
-function onSubmit(e){const f=e.target.closest('[data-mk-form]');if(!f)return;e.preventDefault();exCheck(f.dataset.mkForm,f.elements.a.value,f)}
 
 let WIRED=false;
 window.mkOpen=function(){const r=root();if(!r)return;
- if(!WIRED){WIRED=true;r.addEventListener('input',onInput);r.addEventListener('change',onChange);r.addEventListener('focusout',onBlur);r.addEventListener('click',onClick);r.addEventListener('submit',onSubmit)}
+ if(!WIRED){WIRED=true;r.addEventListener('input',onInput);r.addEventListener('change',onChange);r.addEventListener('focusout',onBlur);r.addEventListener('click',onClick)}
  if(!r.firstChild)shell();else draw()};
 window.mkCalc={calc,model,scenarios,num};
 })();
@@ -4951,9 +4911,9 @@ function draw(){
  r.querySelectorAll('[data-ct-mode]').forEach(b=>b.classList.toggle('on',b.dataset.ctMode===CT.mode));
  const reset=r.querySelector('[data-ct-reset]');if(reset)reset.classList.toggle('hidden',CT.mode!=='guiado');
  const nb=r.querySelector('[data-ct-new]');if(nb){nb.textContent=CT.tab==='contactos'?'+ Contacto':'+ Negócio';nb.classList.toggle('hidden',CT.tab==='agenda'||CT.tab==='sequencias')}
- const tabs=TABS.concat(CT.mode==='guiado'?[['missoes','Missões']]:[]);if(!tabs.some(t=>t[0]===CT.tab))CT.tab='quadro';
+ const tabs=TABS;if(!tabs.some(t=>t[0]===CT.tab))CT.tab='quadro';
  g('ctTabs').innerHTML=tabs.map(t=>'<button type="button" role="tab" data-ct-tab="'+t[0]+'" class="'+(t[0]===CT.tab?'active':'')+'">'+t[1]+'</button>').join('');
- g('ctNote').innerHTML=CT.mode==='negocio'?'<p class="muted smalltext ct-note">Só você e o formador veem estes contactos. Não escreva dados sensíveis (documentos, contas bancárias, saúde).</p>':'<p class="muted smalltext ct-note">Dados fictícios. Resolva os alertas na aba Missões.</p>';
+ g('ctNote').innerHTML=CT.mode==='negocio'?'<p class="muted smalltext ct-note">Só você e o formador veem estes contactos. Não escreva dados sensíveis (documentos, contas bancárias, saúde).</p>':'<p class="muted smalltext ct-note">Dados fictícios de treino.</p>';
  const p=g('ctPanel'),os=g('saScroll');if(os)CT.ag.scroll=os.scrollTop;
  if(CT.err){p.innerHTML='<div class="card"><div class="empty">O CRM de treino ainda não está disponível. Peça ao formador para activar o simulador.</div></div>';return}
  if(!CT.loaded){p.innerHTML='<div class="empty">A carregar…</div>';return}
@@ -4961,8 +4921,6 @@ function draw(){
  else if(CT.tab==='contactos')p.innerHTML=contactsHTML();
  else if(CT.tab==='agenda'){p.innerHTML=agendaHTML();saScrollSet()}
  else if(CT.tab==='sequencias')p.innerHTML=ssHTML();
-
- else p.innerHTML=missionsHTML();
  modalDraw()}
 
 /* ---------- Contactos e WhatsApp: uma ficha por pessoa, como no CRM real ---------- */
@@ -5057,16 +5015,6 @@ function stats(){const vs=view(),by=k=>vs.filter(d=>d.stage===k),open=vs.filter(
  const wpn=['PROPOSTA'].reduce((s,k)=>s+by(k).reduce((a,d)=>a+Number(d.value||0)*ST(k).p/100,0),0);
  return{vs,by,open,val,w,won,lost,conv,wpn,stalled:vs.filter(d=>d.stalled).length,noTask:vs.filter(d=>d.noTask).length,dupGroups:dupGroups()}}
 function dupGroups(){const m={};CT.contacts.forEach(c=>{const p=scKey(c);if(p)m[p]=(m[p]||0)+1});return Object.values(m).filter(n=>n>1).length}
-
-/* ---------- Missões (só no cenário guiado) ---------- */
-function missionsHTML(){const s=stats(),openN=s.open.length,withT=openN-s.noTask;
- const M=[
- {ok:s.noTask===0&&openN>0,t:'Nenhuma oportunidade aberta sem follow-up',d:'Cada negócio aberto precisa de um próximo agendamento. Use o filtro «Sem follow-up» no Quadro e marque na Agenda. Hoje faltam em <strong>'+s.noTask+'</strong> de '+openN+'.',p:withT+' de '+openN},
- {ok:s.stalled===0,t:'Recuperar as oportunidades paradas',d:'Parada = aberta e sem contacto há mais de 14 dias. Use o filtro «Paradas», contacte o cliente e conclua o agendamento na Agenda. Objectivo: nenhuma parada. Agora: <strong>'+s.stalled+'</strong>.',p:s.stalled+' paradas'},
- {ok:s.dupGroups===0,t:'Eliminar os contactos duplicados',d:'O filtro «Duplicados», no Quadro, mostra os negócios com o mesmo telefone. Na aba Contactos, mantenha uma das fichas e elimine a outra (o negócio dessa ficha sai com ela). Faltam <strong>'+s.dupGroups+'</strong>.',p:s.dupGroups+' pares'}];
- const done=M.filter(m=>m.ok).length;
- return '<div class="card"><div class="cardhead"><h2>Missões</h2><span class="muted smalltext">'+done+' de 3 cumpridas</span></div><div class="mk-bar"><i style="width:'+(done*100/3)+'%"></i></div><p class="muted smalltext">O progresso actualiza-se sozinho. Não conta para a nota.</p>'+
- M.map((m,i)=>'<div class="ct-m'+(m.ok?' ok':'')+'"><div class="ct-mk">'+(m.ok?'✓':(i+1))+'</div><div class="ct-mb"><strong>'+m.t+'</strong><p>'+m.d+'</p></div></div>').join('')+'</div>'}
 
 const SINFO={NOVO:'O contacto acabou de chegar. Registe-o e marque o primeiro contacto.',CONTACTADO:'Já falou com a pessoa. Descubra a necessidade e marque a próxima conversa.',PROPOSTA:'Proposta enviada. Marque o follow-up para daqui a 2 dias.'};
 function stgInfo(k,val){const s=ST(k),v=num(val);return '<h2 class="sg-h">Informação Geral</h2><h3>'+s.l+'</h3><p>'+(SINFO[k]||'')+'</p><p class="sg-f">Probabilidade de fecho: '+s.p+'%</p>'+(isFinite(v)&&v>0?'<p class="sg-eg">Valor ponderado: '+kz(v*s.p/100)+'</p>':'')}
@@ -5895,6 +5843,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visi
 .stnav button{color:var(--muted);font-weight:500;border-radius:8px;border-bottom:0;padding:8px 12px;min-height:36px;background:transparent;box-shadow:none}
 .stnav button:hover{color:var(--ink);background:#f4f4f5}
 .stnav button.active{color:var(--ink);background:#f4f4f5;box-shadow:inset 0 -2px 0 var(--red)}
+.stnav button[aria-expanded]::after{content:"";width:5px;height:5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.stnav button[aria-expanded="true"]::after{transform:translateY(1px) rotate(225deg)}
 
 @media(max-width:1050px){.content{padding:24px}}
 @media(max-width:760px){.content{padding:16px}.top{padding:0 16px}.card,.stat,.area-card{border-radius:12px}}
