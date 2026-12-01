@@ -718,6 +718,29 @@ button:disabled>.pd-emo{opacity:.45}
 #crmAgenda .card{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;box-shadow:none}
 @media(max-width:900px){.ag-week{grid-template-columns:1fr}.ag-day{min-height:56px}.ag-day .ag-ev{display:none}.ag-day small{display:none}}
 </style>
+<style id="sim-contactos">
+.sc-card .toolbar input{max-width:460px}
+@media(max-width:700px){.sc-card .toolbar input{font-size:16px;max-width:none}}
+.sc-scroll{overflow-x:auto}
+.sc-card tr[data-sc-open]{cursor:pointer}
+.sc-card tr[data-sc-open]:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+button.crm-wa{border:0;background:none;padding:0;font:inherit;line-height:inherit;cursor:pointer}
+.sc-ov{z-index:90}
+.sc-box{width:min(420px,100%)}
+.sc-mf{flex-wrap:wrap}
+.ct-mbox .ct-mf.sc-mf [data-sc-del]{margin-right:auto!important}
+</style>
+<style id="sim-agenda">
+.ct-ov [role=dialog]:focus{outline:0}
+.sa-wrap .card{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.sa-agn{background:#fff;border-radius:16px;width:100%;max-width:460px;padding:18px;border-top:3px solid var(--red);max-height:92vh;overflow:auto}
+.sa-agn.sa-evbox{max-width:420px;display:grid;gap:8px}
+.sa-agn h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.sa-form{display:grid;gap:10px}
+.sa-agn label{display:grid;gap:4px;font-size:12px;font-weight:600;color:#55595f;min-width:0}
+.sa-agn input,.sa-agn select{border:1px solid #d9dce1;border-radius:10px;padding:8px;min-height:40px;width:100%;min-width:0;background:#fff;font-size:14px;color:var(--ink)}
+@media(max-width:560px){.sa-agn input,.sa-agn select{font-size:16px}}
+</style>
 </head><body>
 <style>[data-invite]{display:none!important}#loginBox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fcfbf9;z-index:50}#loginBox form{background:#fff;padding:28px;border-radius:12px;width:min(92vw,360px);box-shadow:0 8px 30px #0002;display:grid;gap:12px}#loginMsg{color:#b42318;font-size:.9rem;min-height:1.2em}#logoutBtn{position:fixed;top:10px;right:12px;z-index:20}/* v12: formatação, anexos estilo Facebook, edição */
 .rt strong{font-weight:700}.rt u{text-decoration:underline;text-underline-offset:2px}.rt s{opacity:.7}.rt mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:3px}
@@ -4754,28 +4777,30 @@ const fd=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-PT'):'—';
 function num(s){s=String(s==null?'':s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return isFinite(n)?n:NaN}
 const g=id=>document.getElementById(id),root=()=>g('ctRoot');
 
-let CT={mode:'guiado',tab:'quadro',deals:[],contacts:[],tasks:[],loaded:false,loading:false,err:null,modal:null,q:'',fa:null,m4:null,pop:null,drag:null};
+let CT={mode:'guiado',tab:'quadro',deals:[],contacts:[],tasks:[],loaded:false,loading:false,err:null,modal:null,q:'',cq:'',ficha:true,seq:{ok:null,tpl:[],sent:[],draft:{}},ag:{mode:(window.innerWidth<900?'day':'week'),ref:'',sel:'',scroll:null},fa:null,m4:null,pop:null,drag:null};
 const ini=n=>(String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
 
 /* ---------- Dados ---------- */
 const byId=(a,id)=>a.find(x=>x.id===id);
 function view(){ /* junta oportunidade + contacto + tarefas e calcula os alertas */
- const phones={};CT.contacts.forEach(c=>{const p=String(c.phone||'').replace(/\D/g,'');if(p)(phones[p]=phones[p]||[]).push(c.id)});
+ const phones={};CT.contacts.forEach(c=>{const p=scKey(c);if(p)(phones[p]=phones[p]||[]).push(c.id)});
+ const items=saItems();
  return CT.deals.map(d=>{const c=byId(CT.contacts,d.contact_id)||{name:'(sem contacto)'},
-  pend=CT.tasks.filter(t=>t.deal_id===d.id&&!t.done).sort((a,b)=>a.due<b.due?-1:1),
-  p=String(c.phone||'').replace(/\D/g,''),open=OPEN(d.stage),idle=diffDays(todayS(),d.last_activity||todayS());
-  return Object.assign({},d,{c,pend,next:pend[0]||null,open,idle,stalled:open&&idle>14,noTask:open&&!pend.length&&!ctEvNext(d.id),dup:!!p&&phones[p].length>1})})}
+  pend=items.filter(e=>e.deal_id===d.id&&!e.done).map(e=>Object.assign({due:evDay(e.starts_at)},e)),
+  p=scKey(c),open=OPEN(d.stage),idle=diffDays(todayS(),d.last_activity||todayS());
+  return Object.assign({},d,{c,pend,next:pend[0]||null,open,idle,stalled:open&&idle>14,noTask:open&&!pend.length,dup:!!p&&phones[p].length>1})})}
 async function load(){
- if(CT.loading)return;CT.loading=true;CT.err=null;
+ if(CT.loading)return;CT.loading=true;CT.err=null;const modo=CT.mode;
  try{
-  const q=t=>{let x=SB.from(t).select('*').eq('mode',CT.mode);if(USER&&USER.id)x=x.eq('user_id',USER.id);return x};
+  const q=t=>{let x=SB.from(t).select('*').eq('mode',modo);if(USER&&USER.id)x=x.eq('user_id',USER.id);return x};
   let [d,c,t]=await Promise.all([q('av_sim_deals'),q('av_sim_contacts'),q('av_sim_tasks')]);
   const e=d.error||c.error||t.error;if(e)throw e;
-  if(CT.mode==='guiado'&&!(d.data||[]).length){const r=await SB.rpc('av_sim_seed',{p_mode:'guiado'});if(r.error)throw r.error;
+  if(modo==='guiado'&&!(d.data||[]).length&&!(c.data||[]).length){const r=await SB.rpc('av_sim_seed',{p_mode:'guiado'});if(r.error)throw r.error;
    [d,c,t]=await Promise.all([q('av_sim_deals'),q('av_sim_contacts'),q('av_sim_tasks')]);const e2=d.error||c.error||t.error;if(e2)throw e2}
-  CT.deals=(d.data||[]).map(x=>({...x,stage:ALIAS[x.stage]||x.stage}));CT.contacts=c.data||[];CT.tasks=t.data||[];await ctNotesLoad();await ctEvLoad();CT.loaded=true}
+  CT.deals=(d.data||[]).map(x=>({...x,stage:ALIAS[x.stage]||x.stage}));CT.contacts=c.data||[];CT.tasks=t.data||[];await scProbe();await ctNotesLoad();await ctEvLoad();await ssLoad();CT.loaded=true}
  catch(e){CT.err=String((e&&e.message)||e||'erro');CT.loaded=false}
- CT.loading=false;draw()}
+ CT.loading=false;if(CT.mode!==modo){CT.loaded=false;CT.deals=[];CT.contacts=[];CT.tasks=[];return load()}
+ draw()}
 const fail=(r,msg)=>{if(r&&r.error){toast(msg||'Não foi possível guardar. Tente de novo.');return true}return false};
 /* ---------- Notas (sticks) — tabela av_sim_notes (m531); hora de Luanda ---------- */
 CT.notes={};CT.notesOk=null;CT.nEdit=null;CT.nColor='amarelo';
@@ -4823,70 +4848,207 @@ function ctNotesClick(t,D){
 /* ---------- Agendamentos (m540): av_sim_events ---------- */
 CT.ev={};CT.evOk=null;
 async function ctEvLoad(){try{const r=await SB.from('av_sim_events').select('*').order('starts_at').limit(2000);if(r.error)throw r.error;const ids=new Set(CT.deals.map(x=>x.id));CT.ev={};(r.data||[]).forEach(e=>{if(ids.has(e.deal_id))(CT.ev[e.deal_id]=CT.ev[e.deal_id]||[]).push(e)});CT.evOk=true}catch(e){CT.evOk=false}}
-function ctEvNext(id){return (CT.ev[id]||[]).filter(e=>!e.done).sort((a,b)=>String(a.starts_at).localeCompare(String(b.starts_at)))[0]||null}
-function ctEvChip(d){const n=d.open?ctEvNext(d.id):null;if(!n)return '';const late=Date.parse(n.starts_at)<Date.now();return '<span class="pd-chip '+(late?'bad':'info')+'" title="'+esc(n.title)+'">'+esc(evKind(n.kind))+' · '+evRel(n.starts_at)+' '+evHour(n.starts_at)+'</span>'}
-function ctEvDraw(id){const b=g('ctEvents');if(b)b.innerHTML=evBlockHTML('ct',id,CT.ev[id],CT.evOk)}
-EVX.ct={
- async add(did,btn){const v=evRead('ct');if(!v)return;btn.disabled=true;
-  try{const r=await SB.from('av_sim_events').insert({deal_id:did,mode:CT.mode,kind:v.kind,title:v.title,starts_at:v.starts_at}).select().single();if(r.error)throw r.error;(CT.ev[did]=CT.ev[did]||[]).push(r.data);draw();toast('Agendado.');setTimeout(()=>{if(confirm('Adicionar este lembrete à agenda do telemóvel?'))evIcs('ct',r.data.id)},200)}
-  catch(e){toast('Não foi possível agendar.');btn.disabled=false}},
- async done(id,on){const e=evFind(CT.ev,id);if(!e)return;
-  try{const r=await SB.from('av_sim_events').update({done:on}).eq('id',id).select().single();if(r.error)throw r.error;Object.assign(e,r.data);if(on){const d=byId(CT.deals,e.deal_id);if(d)d.last_activity=todayS()}draw()}
-  catch(er){toast('Não foi possível actualizar.');draw()}},
- async del(id){const e=evFind(CT.ev,id);if(!e||!confirm('Eliminar este agendamento?'))return;
-  try{const r=await SB.from('av_sim_events').delete().eq('id',id);if(r.error)throw r.error;CT.ev[e.deal_id]=CT.ev[e.deal_id].filter(x=>x.id!==id);draw()}
-  catch(er){toast('Não foi possível eliminar.')}}};
-const TABS=[['quadro','Quadro'],['tarefas','Tarefas']];
+function ctEvChip(d){const n=d.open?d.next:null;if(!n)return '';return '<span class="pd-chip '+(saLate(n)?'bad':'info')+'" title="'+esc(n.title)+'">'+esc(evKind(n.kind))+' · '+evRel(n.starts_at)+(n.task?'':' '+evHour(n.starts_at))+'</span>'}
+
+/* ---------- Agenda de treino: mesmos ecrãs do CRM real. Nada vai para o Google Calendar. ---------- */
+/* as tarefas antigas (av_sim_tasks) só têm data: aparecem às 09:00, marcadas como «sem hora» */
+function saItems(){const ids=new Set(CT.deals.map(x=>x.id)),out=[];
+ Object.keys(CT.ev).forEach(k=>{if(ids.has(k))CT.ev[k].forEach(e=>out.push(e))});
+ CT.tasks.forEach(t=>{if(ids.has(t.deal_id))out.push({id:'tk:'+t.id,tid:t.id,task:true,deal_id:t.deal_id,kind:'tarefa',title:t.title,starts_at:evIso(t.due,'09:00'),duration_min:30,done:!!t.done})});
+ return out.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))}
+const saFind=id=>saItems().find(e=>e.id===id)||null;
+const saToday=()=>evDay(new Date().toISOString());
+const saLate=e=>!e.done&&(e.task?evDay(e.starts_at)<saToday():Date.parse(e.starts_at)<Date.now());
+const saHour=e=>e.task?'Tarefa':evHour(e.starts_at);
+function saRO(id){const L=evSort(saItems().filter(e=>e.deal_id===id)),head='<h3 class="pf-h">Agendamentos</h3>';
+ const rows=L.map(e=>'<div class="ev-row'+(e.done?' done':'')+'"><div class="ev-b"><strong>'+esc(e.title)+'</strong><div class="muted smalltext">'+esc(evKind(e.kind))+' · '+evRel(e.starts_at)+(e.task?' · sem hora':' '+evHour(e.starts_at))+(e.done?' · concluído':'')+(saLate(e)?' · <span class="ev-late">atrasado</span>':'')+'</div></div></div>').join('');
+ return head+(CT.evOk===false?'<p class="muted smalltext" style="margin:0 0 10px">Não foi possível carregar os agendamentos.</p>':'')+(L.length?'<div class="ev-list">'+rows+'</div>':'<p class="muted smalltext" style="margin:0 0 10px">Sem agendamentos.</p>')+'<button type="button" class="btn small" data-sa-new="'+esc(id)+'">Agendar na Agenda</button>'}
+function saTitle(){const A=CT.ag,d=new Date(A.ref+'T12:00:00');
+ if(A.mode==='month')return d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+ if(A.mode==='day')return d.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const a=new Date(agMon(A.ref)+'T12:00:00'),b=new Date(agAdd(agMon(A.ref),6)+'T12:00:00');
+ return a.getMonth()===b.getMonth()?a.getDate()+' – '+b.toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'}):a.toLocaleDateString('pt-PT',{day:'numeric',month:'short'})+' – '+b.toLocaleDateString('pt-PT',{day:'numeric',month:'short',year:'numeric'})}
+function agendaHTML(){
+ const A=CT.ag,T=saToday();if(!A.ref)A.ref=T;if(!A.sel)A.sel=T;
+ const dn=['seg','ter','qua','qui','sex','sáb','dom'],M={},vs=view();
+ saItems().forEach(e=>{(M[evDay(e.starts_at)]=M[evDay(e.starts_at)]||[]).push(e)});
+ const nome=e=>{const d=vs.find(x=>x.id===e.deal_id);return d?d.c.name:'—'};
+ const row=e=>{const id=esc(e.id);return '<div class="ag-row'+(e.done?' done':'')+'"><input type="checkbox" data-sa-done="'+id+'"'+(e.done?' checked':'')+' aria-label="Concluído"><button type="button" class="ag-main" data-sa-deal="'+esc(e.deal_id)+'"><b>'+esc(saHour(e))+' · '+esc(e.title)+'</b><em>'+esc(evKind(e.kind))+' · '+esc(nome(e))+'</em></button>'+(e.done?'':'<button type="button" class="pd-ic" data-sa-ics="'+id+'" title="Adicionar à agenda do telemóvel" aria-label="Adicionar à agenda do telemóvel"><span class="pd-emo" aria-hidden="true">'+LI('calendar')+'</span></button>')+'<button type="button" class="pd-ic danger" data-sa-del="'+id+'" title="Eliminar" aria-label="Eliminar agendamento">'+PDI('trash')+'</button></div>'};
+ const style=e=>{const c=agKc(e.kind);return 'background:'+c[0]+';color:'+c[1]+';border-left-color:'+c[2]};
+ const cls=e=>e.done?' done':saLate(e)?' late':'';
+ let body='',extra='';
+ if(A.mode==='month'){
+  const d=new Date(A.ref+'T12:00:00'),mm=d.getMonth(),first=new Date(d.getFullYear(),mm,1,12),start=agMon(agKey(first)),
+   weeks=Math.ceil((((first.getDay()+6)%7)+new Date(d.getFullYear(),mm+1,0).getDate())/7);
+  let cells='';
+  for(let i=0;i<weeks*7;i++){const k=agAdd(start,i),dd=new Date(k+'T12:00:00'),l=M[k]||[];
+   cells+='<div class="gm-cell'+(dd.getMonth()!==mm?' out':'')+(k===T?' today':'')+(k===A.sel?' sel':'')+'" data-sa-cell="'+k+'"><button type="button" class="gm-n" data-sa-gotoday="'+k+'" aria-label="Ver o dia">'+dd.getDate()+'</button>'+
+    l.slice(0,3).map(e=>'<button type="button" class="gm-ev'+cls(e)+'" data-sa-ev="'+esc(e.id)+'" style="'+style(e)+'" title="'+esc(e.title+' · '+nome(e))+'"><b>'+esc(saHour(e))+'</b> '+esc(e.title)+'</button>').join('')+
+    (l.length>3?'<button type="button" class="gm-more" data-sa-gotoday="'+k+'">+'+(l.length-3)+' mais</button>':'')+
+    (l.length?'<span class="gm-dots">'+l.slice(0,4).map(e=>'<i style="background:'+agKc(e.kind)[2]+'"></i>').join('')+'</span>':'')+'</div>'}
+  body='<div class="gm-wrap"><div class="gm-head">'+dn.map(x=>'<div>'+x+'</div>').join('')+'</div><div class="gm-grid">'+cells+'</div></div>';
+  const sl=M[A.sel]||[];
+  extra='<div class="card gc-dayfoot"><div class="cardhead"><h2>'+(A.sel===T?'Hoje':new Date(A.sel+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}))+'</h2></div>'+(sl.length?sl.map(row).join(''):'<div class="crm-empty">Sem agendamentos neste dia.</div>')+'</div>'}
+ else{
+  const days=A.mode==='day'?[A.ref]:Array.from({length:7},(_,i)=>agAdd(agMon(A.ref),i));
+  const heads=days.map(k=>{const d=new Date(k+'T12:00:00');return '<div class="gc-dh'+(k===T?' today':'')+'"><span>'+dn[(d.getDay()+6)%7]+'</span><b data-sa-gotoday="'+k+'">'+d.getDate()+'</b></div>'}).join('');
+  const hours=Array.from({length:24},(_,h)=>'<div class="gc-hr" style="height:'+AG_H+'px"><span>'+(h?String(h).padStart(2,'0')+':00':'')+'</span></div>').join('');
+  const nowLine='<i class="gc-now" style="top:'+(agMin(new Date().toISOString())/60*AG_H)+'px"></i>';
+  const cols=days.map(k=>'<div class="gc-col'+(k===T?' today':'')+'" data-sa-col="'+k+'">'+agLanes(M[k]||[]).map(o=>{const e=o.e;
+   return '<button type="button" class="gc-ev'+cls(e)+'" data-sa-ev="'+esc(e.id)+'" style="top:'+(o.s/60*AG_H)+'px;height:'+Math.max(AG_H/2-2,(Math.min(agDur(e),1440-o.s)/60*AG_H)-2)+'px;left:calc('+(o.lane/o.n*100)+'% + 1px);width:calc('+(100/o.n)+'% - 3px);'+style(e)+'" title="'+esc((e.task?'Tarefa sem hora':evHour(e.starts_at)+'–'+agEnd(e))+' · '+e.title+' · '+nome(e))+'"><b>'+esc(saHour(e))+'</b> '+esc(e.title)+(days.length===1?' · '+esc(nome(e)):'')+'</button>'}).join('')+(k===T?nowLine:'')+'</div>').join('');
+  body='<div class="gc-scroll" id="saScroll"><div class="gc-inner'+(days.length===1?' day':' week')+'" style="--n:'+days.length+'"><div class="gc-head"><div class="gc-corner"></div>'+heads+'</div><div class="gc-body"><div class="gc-times">'+hours+'</div>'+cols+'</div></div></div>'}
+ const seg=[['day','Dia'],['week','Semana'],['month','Mês']].map(m=>'<button type="button" class="gc-segb'+(A.mode===m[0]?' on':'')+'" data-sa-mode="'+m[0]+'">'+m[1]+'</button>').join('');
+ const head=saTitle();
+ return '<div class="sa-wrap"><div class="ag-bar"><div class="ag-nav"><button type="button" class="btn secondary small" data-sa-nav="0">Hoje</button><button type="button" class="btn secondary small" data-sa-nav="-1" aria-label="Anterior">‹</button><button type="button" class="btn secondary small" data-sa-nav="1" aria-label="Seguinte">›</button><strong>'+esc(head.charAt(0).toUpperCase()+head.slice(1))+'</strong></div><div class="ag-mode"><div class="gc-seg">'+seg+'</div><button type="button" class="btn small" data-sa-new="">+ Agendar</button></div></div>'+body+extra+'</div>'}
+function saScrollSet(){const sc=g('saScroll');if(!sc)return;sc.scrollTop=CT.ag.scroll!=null?CT.ag.scroll:Math.max(7,Math.floor(agMin(new Date().toISOString())/60)-1)*AG_H;sc.addEventListener('scroll',()=>{CT.ag.scroll=sc.scrollTop},{passive:true})}
+/* janelas: novo agendamento e cartão do evento */
+function saNewOpen(dealId,date,time){if(!CT.deals.length){toast('Ainda não há contactos ou negócios para agendar.');return}
+ if(CT.evOk===false){toast('Não foi possível carregar a agenda.');return}
+ CT.tab='agenda';CT.pop=null;CT.modal={t:'agnew',deal:dealId||'',date:date||CT.ag.sel||saToday(),time:time||'09:00'};draw()}
+function saNewHTML(m){const vs=view().slice().sort((a,b)=>String(a.c.name).localeCompare(String(b.c.name),'pt')),many={};vs.forEach(d=>{many[d.contact_id]=(many[d.contact_id]||0)+1});
+ return '<form data-ct-form="agnew" class="sa-form" novalidate><h3>Novo agendamento</h3><label>Contacto<select name="d">'+(m.deal?'':'<option value="">Escolher contacto…</option>')+vs.map(d=>'<option value="'+esc(d.id)+'"'+(d.id===m.deal?' selected':'')+'>'+esc(d.c.name)+(d.c.phone?' · '+esc(d.c.phone):'')+(many[d.contact_id]>1?' · '+esc(d.title||''):'')+'</option>').join('')+'</select></label><label>Tipo<select name="k">'+EV_KINDS.map(k=>'<option value="'+k[0]+'">'+k[1]+'</option>').join('')+'</select></label><div class="agn-g"><label>Data<input name="w" type="date" value="'+esc(m.date)+'"></label><label>Hora<input name="h" type="time" value="'+esc(m.time)+'"></label></div><label>Duração<select name="u">'+[15,30,45,60,90,120].map(x=>'<option value="'+x+'"'+(x===30?' selected':'')+'>'+(x<60?x+' min':x===60?'1 hora':x===90?'1 h 30':'2 horas')+'</option>').join('')+'</select></label><label>O que fazer<input name="t" maxlength="120" autocomplete="off" placeholder="Ex.: ligar para confirmar a vaga"></label><div class="agn-b"><button type="button" class="btn secondary small" data-ct-close>Cancelar</button><button type="submit" class="btn small">Agendar</button></div></form>'}
+function saEvHTML(e){const d=view().find(x=>x.id===e.deal_id),day=new Date(evDay(e.starts_at)+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});
+ return '<h3'+(e.done?' style="text-decoration:line-through"':'')+'>'+esc(e.title)+'</h3><p class="agev-m">'+esc(evKind(e.kind))+' · '+esc(day)+' · '+(e.task?'sem hora marcada':esc(evHour(e.starts_at))+'–'+esc(agEnd(e)))+(e.done?' · concluído':'')+'</p>'+(d?'<p class="agev-m"><b>'+esc(d.c.name)+'</b>'+(d.c.phone?' · '+esc(d.c.phone):'')+'</p>':'')+
+  '<div class="agev-b"><button type="button" class="btn small" data-sa-p="done">'+(e.done?'Reabrir':'Concluir')+'</button><button type="button" class="btn secondary small" data-sa-p="deal">Ver ficha</button><button type="button" class="btn secondary small" data-sa-p="ics">Calendário do telemóvel</button><button type="button" class="btn secondary small danger" data-sa-p="del">Eliminar</button><button type="button" class="btn secondary small" data-ct-close>Fechar</button></div>'}
+/* o ficheiro .ics só é criado quando o formando o pede */
+function saIcs(id){const e=saFind(id);if(!e)return;const d=view().find(x=>x.id===e.deal_id);icsDownload(e,d&&d.c.name)}
+async function saSave(f){const v=n=>f.elements[n].value,did=v('d'),t=v('t').trim(),d=v('w'),h=v('h')||'09:00';
+ if(!did){toast('Escolha o contacto.');return}if(!t){toast('Diga o que fazer.');return}if(!d){toast('Escolha a data.');return}
+ const btn=f.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;
+ const r=await SB.from('av_sim_events').insert({deal_id:did,mode:CT.mode,kind:v('k'),title:t,starts_at:evIso(d,h),duration_min:+v('u')||30}).select().single();
+ if(fail(r,'Não foi possível agendar.')||!r.data){btn.disabled=false;return}
+ (CT.ev[did]=CT.ev[did]||[]).push(r.data);CT.ag.ref=CT.ag.sel=d;CT.ag.scroll=Math.max(0,agMin(r.data.starts_at)/60-1)*AG_H;CT.modal=null;draw();toast('Agendado.');
+ /* a pergunta só aparece em «Meu negócio»; no cenário guiado fica o botão */
+ if(CT.mode==='negocio')setTimeout(()=>{if(confirm('Adicionar este lembrete à agenda do telemóvel?'))saIcs(r.data.id)},200)}
+async function saDone(id,on){const e=saFind(id);if(!e)return draw();
+ const r=e.task?await SB.from('av_sim_tasks').update({done:on}).eq('id',e.tid):await SB.from('av_sim_events').update({done:on}).eq('id',id);
+ if(fail(r,'Não foi possível actualizar.'))return draw();
+ const x=e.task?byId(CT.tasks,e.tid):evFind(CT.ev,id);if(x)x.done=on;
+ /* concluir um agendamento conta como contacto feito */
+ if(on)await patchDeal(e.deal_id,{last_activity:todayS()});draw()}
+async function saDel(id){const e=saFind(id);if(!e||!confirm('Eliminar este agendamento?'))return false;
+ const r=e.task?await SB.from('av_sim_tasks').delete().eq('id',e.tid):await SB.from('av_sim_events').delete().eq('id',id);
+ if(fail(r,'Não foi possível eliminar.'))return false;
+ if(e.task)CT.tasks=CT.tasks.filter(t=>t.id!==e.tid);else CT.ev[e.deal_id]=CT.ev[e.deal_id].filter(x=>x.id!==id);
+ draw();return true}
+function saClick(t,ev){const D=t.dataset,A=CT.ag;
+ if(D.saNav!==undefined){const n=+D.saNav,T=saToday();
+  if(!n){A.ref=T;A.sel=T}else if(A.mode==='month'){const d=new Date(A.ref+'T12:00:00');A.ref=agKey(new Date(d.getFullYear(),d.getMonth()+n,1,12));A.sel=A.ref}else{A.ref=agAdd(A.ref,(A.mode==='day'?1:7)*n);A.sel=A.ref}draw();return}
+ if(D.saMode){if(A.mode==='month'&&A.sel.slice(0,7)===A.ref.slice(0,7))A.ref=A.sel;A.mode=D.saMode;if(A.mode!=='month')A.sel=A.ref;draw();return}
+ if(D.saGotoday){A.mode='day';A.ref=A.sel=D.saGotoday;draw();return}
+ if(D.saEv){CT.modal={t:'ev',id:D.saEv};draw();return}
+ if(D.saCol){const r=t.getBoundingClientRect(),m=Math.max(0,Math.min(23*60+30,Math.floor((ev.clientY-r.top)/AG_H*2)*30));A.sel=D.saCol;saNewOpen('',D.saCol,String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));return}
+ if(D.saCell){A.sel=D.saCell;if(window.innerWidth<900)draw();else saNewOpen('',D.saCell,'09:00')}}
+const TABS=[['quadro','Quadro'],['contactos','Contactos'],['agenda','Agenda'],['sequencias','Sequências']];
 function shell(){
  root().innerHTML='<div class="ct-top"><div class="sg-seg ct-mode" role="tablist" aria-label="Modo">'+
  '<button type="button" data-ct-mode="guiado">Cenário guiado</button><button type="button" data-ct-mode="negocio">Meu negócio</button></div>'+
  '<div class="ct-topr"><button type="button" class="btn small pd-btn" data-ct-new>+ Negócio</button><button type="button" class="btn secondary small" data-ct-note="">Ficha para notas</button><button type="button" class="btn secondary small ct-ico" data-ct-reset title="Repor cenário" aria-label="Repor cenário"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div></div>'+
- '<div class="mk-tabs" id="ctTabs" role="tablist"></div><div id="ctNote"></div><div id="ctPanel"></div><div id="ctModal"></div>';
+ '<div class="mk-tabs" id="ctTabs" role="tablist"></div><div id="ctNote"></div><div id="ctPanel"></div><div id="ctModal"></div><div id="ctDemo"></div>';
  draw()}
 function draw(){
  const r=root();if(!r||!r.firstChild)return;
  r.querySelectorAll('[data-ct-mode]').forEach(b=>b.classList.toggle('on',b.dataset.ctMode===CT.mode));
  const reset=r.querySelector('[data-ct-reset]');if(reset)reset.classList.toggle('hidden',CT.mode!=='guiado');
+ const nb=r.querySelector('[data-ct-new]');if(nb){nb.textContent=CT.tab==='contactos'?'+ Contacto':'+ Negócio';nb.classList.toggle('hidden',CT.tab==='agenda'||CT.tab==='sequencias')}
  const tabs=TABS.concat(CT.mode==='guiado'?[['missoes','Missões']]:[]);if(!tabs.some(t=>t[0]===CT.tab))CT.tab='quadro';
  g('ctTabs').innerHTML=tabs.map(t=>'<button type="button" role="tab" data-ct-tab="'+t[0]+'" class="'+(t[0]===CT.tab?'active':'')+'">'+t[1]+'</button>').join('');
  g('ctNote').innerHTML=CT.mode==='negocio'?'<p class="muted smalltext ct-note">Só você e o formador veem estes contactos. Não escreva dados sensíveis (documentos, contas bancárias, saúde).</p>':'<p class="muted smalltext ct-note">Dados fictícios. Resolva os alertas na aba Missões.</p>';
- const p=g('ctPanel');
+ const p=g('ctPanel'),os=g('saScroll');if(os)CT.ag.scroll=os.scrollTop;
  if(CT.err){p.innerHTML='<div class="card"><div class="empty">O CRM de treino ainda não está disponível. Peça ao formador para activar o simulador.</div></div>';return}
  if(!CT.loaded){p.innerHTML='<div class="empty">A carregar…</div>';return}
  if(CT.tab==='quadro')p.innerHTML='<div class="card ct-card">'+boardHTML()+'</div>';
- else if(CT.tab==='tarefas')p.innerHTML=tasksHTML();
+ else if(CT.tab==='contactos')p.innerHTML=contactsHTML();
+ else if(CT.tab==='agenda'){p.innerHTML=agendaHTML();saScrollSet()}
+ else if(CT.tab==='sequencias')p.innerHTML=ssHTML();
 
  else p.innerHTML=missionsHTML();
  modalDraw()}
 
+/* ---------- Contactos e WhatsApp: uma ficha por pessoa, como no CRM real ---------- */
+const scKey=c=>crmWaNum(c&&c.phone)||String((c&&c.phone)||'').replace(/\D/g,'');
+const scShow=n=>'+'+String(n).replace(/^244(\d{3})(\d{3})(\d{3})$/,'244 $1 $2 $3');
+const scDeals=c=>CT.deals.filter(d=>d.contact_id===c.id);
+/* a m665 acrescenta e-mail, profissão, consentimento e notas à ficha */
+async function scProbe(){try{const r=await SB.from('av_sim_contacts').select('email').limit(1);CT.ficha=!(r.error&&(r.error.code==='42703'||r.error.code==='PGRST204'))}catch(_){CT.ficha=true}}
+/* no cenário guiado os números são fictícios: o toque mostra uma demonstração e não abre o WhatsApp */
+function scWa(phone,label){const n=crmWaNum(phone);if(!n||CT.mode!=='guiado')return crmWaLink(phone,label);
+ return '<button type="button" class="crm-wa sc-demo" data-sc-wa="'+n+'" title="Abrir conversa no WhatsApp (demonstração)">'+esc(label||phone)+'</button>'}
+function scDemo(n,msg){const h=g('ctDemo');if(!h)return;
+ h.innerHTML=n?'<div class="ct-ov sc-ov" data-sc-demo-bg><div class="ct-mbox sc-box" role="alertdialog" aria-modal="true" aria-label="Demonstração do WhatsApp"><h2>Demonstração do WhatsApp</h2><p>No CRM, este toque abre a conversa com <b>'+esc(scShow(n))+'</b>'+(msg?', com esta mensagem já escrita. Só segue quando carregar em enviar:</p><p class="sq-msg">'+esc(msg)+'</p>':'.</p>')+'<p class="muted smalltext">Os contactos do cenário guiado são fictícios, por isso nada é aberto. Em «Meu negócio», o WhatsApp abre mesmo.</p><div class="ct-mf"><button type="button" class="btn small" data-sc-demo-close>Percebi</button></div></div></div>':'';
+ const b=h.querySelector('button');if(b)b.focus()}
+function scRows(){const q=CT.cq.trim().toLowerCase(),dig=/^[+\d\s]+$/.test(q)?q.replace(/\D/g,''):'';
+ return CT.contacts.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt')).filter(c=>!q||(dig?scKey(c).includes(dig):false)||[c.name,c.phone,c.email,c.profession,c.source].join(' ').toLowerCase().includes(q))}
+function scTable(){const rows=scRows();
+ if(!rows.length)return '<div class="crm-empty">'+(CT.contacts.length?'Nenhum contacto corresponde à pesquisa.':'Ainda sem contactos. Crie o primeiro com «+ Contacto».')+'</div>';
+ const stg=ds=>{const d=ds.slice().sort((a,b)=>String(b.entered_on||b.created_at||'').localeCompare(String(a.entered_on||a.created_at||'')))[0];return d?ST(d.stage).l:''};
+ return '<table class="table"><thead><tr><th>Nome</th><th>Telefone</th><th>Origem</th><th>Negócios</th><th>Consentimento</th></tr></thead><tbody>'+rows.map(c=>{const ds=scDeals(c),n=crmWaNum(c.phone);
+  return '<tr data-sc-open="'+esc(c.id)+'" tabindex="0"><td><b>'+esc(c.name||'Sem nome')+'</b>'+(c.profession?'<br><small class="muted">'+esc(c.profession)+'</small>':'')+'</td><td>'+(c.phone?scWa(c.phone,n?'+'+n:c.phone):'—')+'</td><td>'+esc(c.source||'—')+'</td><td>'+(ds.length?ds.length+' · '+esc(stg(ds)):'—')+'</td><td>'+(c.consent_on?crmDate(c.consent_on):'—')+'</td></tr>'}).join('')+'</tbody></table>'}
+function contactsHTML(){return '<div class="card sc-card"><div class="toolbar"><input type="search" id="scSearch" placeholder="Pesquisar nome, telefone, e-mail ou profissão" value="'+esc(CT.cq)+'" aria-label="Pesquisar contactos"></div><div class="sc-scroll" id="scList">'+scTable()+'</div></div>'}
+function scHist(c){const out=[],add=(t,k,x,w)=>out.push({t,k,x,w:w||crmNWhen(t)});
+ scDeals(c).forEach(d=>{const en=d.entered_on||String(d.created_at||'').slice(0,10);if(en)add(en+'T12:00:00','Entrada','Entrou como lead: '+(d.title||'negócio'),fd(en));
+  (CT.notes[d.id]||[]).forEach(n=>add(n.created_at,'Nota',n.body));
+  saItems().filter(e=>e.deal_id===d.id).forEach(e=>add(e.starts_at,evKind(e.kind),(e.title||'')+(e.done?' (feito)':''),e.task?fd(evDay(e.starts_at)):''))});
+ return out.sort((a,b)=>Date.parse(b.t)-Date.parse(a.t))}
+function scView(c){const ds=scDeals(c),h=scHist(c),n=crmWaNum(c.phone),id=esc(c.id);
+ return '<div class="pf-box"><div class="pf-head"><span class="pf-av">'+esc(crmIni(c.name))+'</span><div><h2>'+esc(c.name||'Sem nome')+'</h2><p>'+esc(c.profession||'Profissão não indicada')+'</p></div></div>'+
+ '<div class="pf-grid"><div><label>Telefone</label><b>'+(c.phone?scWa(c.phone,n?'+'+n:c.phone):'—')+'</b></div><div><label>E-mail</label><b>'+esc(c.email||'—')+'</b></div><div><label>Origem</label><b>'+esc(c.source||'—')+'</b></div><div><label>Consentimento</label><b>'+(c.consent_on?crmDate(c.consent_on):'Sem data')+'</b></div></div>'+
+ (c.notes?'<h3 class="pf-h">Notas do contacto</h3><div class="pf-obs">'+esc(c.notes).replace(/\n/g,'<br>')+'</div>':'')+
+ '<h3 class="pf-h">Negócios</h3><div class="ct-deals">'+(ds.length?ds.map(d=>'<button type="button" class="crm-row" data-sc-deal="'+esc(d.id)+'"><span><b>'+esc(d.title||'Negócio')+'</b> · '+ST(d.stage).l+'</span><span>'+(Number(d.value)>0?kz(d.value):'—')+'</span></button>').join(''):'<div class="crm-empty">Sem negócios deste contacto.</div>')+'</div>'+
+ '<h3 class="pf-h">Histórico</h3><div class="ct-hist">'+(h.length?h.slice(0,40).map(e=>'<div><small>'+esc(e.w)+'<br>'+esc(e.k)+'</small><span>'+esc(crmNTrunc(e.x,220))+'</span></div>').join(''):'<div class="crm-empty">Sem histórico ainda.</div>')+'</div>'+
+ '<div class="ct-mf sc-mf"><button type="button" class="btn secondary small sc-del" data-sc-del="'+id+'">Eliminar</button><button type="button" class="btn secondary small" data-ct-close>Fechar</button><button type="button" class="btn small" data-sc-edit="'+id+'">Editar</button></div></div>'}
+function scForm(c){const x=c||{},ro=CT.ficha?'':' disabled',src=ORIGINS.concat(x.source&&!ORIGINS.includes(x.source)?[x.source]:[]);
+ const f=(l,n,v,a,full)=>'<div class="field'+(full?' full':'')+'"><label for="sc_'+n+'">'+l+'</label><input id="sc_'+n+'" name="'+n+'" value="'+esc(v||'')+'" '+(a||'')+'></div>';
+ return '<form data-ct-form="person" class="pf-box"><h2>'+(c?'Editar contacto':'Novo contacto')+'</h2><p class="muted smalltext">A chave é o telefone. Se o número tiver 9 dígitos, junta-se o 244.</p><div class="crm-fields-grid">'+
+ f('Nome completo','name',x.name,'required maxlength="80" autocomplete="off"')+f('Telefone','phone',x.phone,'type="tel" required maxlength="30"')+
+ f('E-mail','email',x.email,'type="email" maxlength="200"'+ro)+f('Profissão','profession',x.profession,'maxlength="80"'+ro)+
+ '<div class="field"><label for="sc_source">Origem</label><select id="sc_source" name="source"><option value="">—</option>'+src.map(o=>'<option'+(o===x.source?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></div>'+
+ f('Data do consentimento','consent_on',x.consent_on,'type="date"'+ro)+
+ '<div class="field full"><label for="sc_notes">Notas</label><textarea id="sc_notes" name="notes" maxlength="2000"'+ro+'>'+esc(x.notes||'')+'</textarea></div></div>'+
+ (CT.ficha?'':'<p class="muted smalltext">E-mail, profissão, consentimento e notas ficam disponíveis depois de executar a m665 no Supabase.</p>')+
+ '<div class="ct-mf">'+(c?'<button type="button" class="btn secondary small" data-sc-back="'+esc(c.id)+'">Cancelar</button>':'<button type="button" class="btn secondary small" data-ct-close>Cancelar</button>')+'<button type="submit" class="btn small">Guardar</button></div></form>'}
+const scTaken=(key,self)=>CT.contacts.some(c=>c.id!==self&&scKey(c)===key);
+async function savePerson(f){const id=CT.modal.id,v=n=>f.elements[n].value.trim(),name=v('name'),phone=crmWaNum(v('phone'));
+ if(!name){toast('Indique o nome.');return}if(!phone){toast('Telefone inválido: use 9 dígitos de Angola ou o formato internacional.');return}
+ const prev=id?byId(CT.contacts,id):null;
+ if((!prev||scKey(prev)!==phone)&&scTaken(phone,id)){toast('Já existe um contacto com este telefone.');return}
+ const row={name,phone,source:v('source')||null};
+ if(CT.ficha)Object.assign(row,{email:v('email')||null,profession:v('profession')||null,consent_on:v('consent_on')||null,notes:v('notes')||null});
+ const btn=f.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;
+ const r=id?await SB.from('av_sim_contacts').update(row).eq('id',id).select().single():await SB.from('av_sim_contacts').insert(Object.assign({mode:CT.mode},row)).select().single();
+ if(fail(r,'Não foi possível guardar o contacto.')||!r.data){btn.disabled=false;return}
+ if(prev)Object.assign(prev,r.data);else CT.contacts.push(r.data);
+ CT.modal={t:'person',id:r.data.id};draw()}
+/* tira do ecrã o que o servidor apaga em cascata com o negócio */
+function dropDeals(ids){const s=new Set(ids);CT.deals=CT.deals.filter(x=>!s.has(x.id));CT.tasks=CT.tasks.filter(t=>!s.has(t.deal_id));ids.forEach(i=>{delete CT.ev[i];delete CT.notes[i]})}
+async function delPerson(id){const c=byId(CT.contacts,id);if(!c)return;const ds=scDeals(c),n=ds.length;
+ if(!confirm('Eliminar a ficha de «'+c.name+'»?'+(n?' No treino, '+(n===1?'o negócio deste contacto também é eliminado':'os '+n+' negócios deste contacto também são eliminados')+', com os agendamentos e as notas.':'')))return;
+ const r=await SB.from('av_sim_contacts').delete().eq('id',id);if(fail(r,'Não foi possível eliminar o contacto.'))return;
+ CT.contacts=CT.contacts.filter(x=>x.id!==id);dropDeals(ds.map(d=>d.id));CT.modal=null;draw()}
+
 /* ---------- Quadro ---------- */
-function cardHTML(d){ /* cartão premium: nome, serviço, valor, contacto, próximo passo, alertas e barra de acções */
- const t0=todayS(),late=!!(d.next&&d.next.due<t0),warn=d.noTask||d.stalled,k=late?'late':warn?'none':'ok',id=esc(d.id),
- when=x=>{const n=diffDays(x,t0);return n===0?'Hoje':n===1?'Amanhã':n===-1?'Ontem':fd(x)},
- i=STAGES.findIndex(s=>s.k===d.stage),pv=i>0?(i===4?STAGES[0]:STAGES[i-1]):null,nx=i>=0&&i<3?STAGES[i+1]:null,
- ico=d.open?'<button type="button" class="pd-st '+k+'" data-ct-pop="'+id+'" aria-label="Atividades" title="Atividades">'+(late?LI('alert'):warn?LI('alert'):LI('arrow'))+'</button>':(d.stage==='GANHO'?'<span class="pd-pill won">GANHO</span>':'<span class="pd-pill lost">PERDIDO</span>'),
- chips=ctEvChip(d)+nChips(d.id)+(d.stalled?'<span class="pd-chip warn">Parado há '+d.idle+' dias</span>':'')+(d.noTask?'<span class="pd-chip bad">Sem follow-up</span>':'')+(late?'<span class="pd-chip bad">Follow-up atrasado</span>':'')+(d.dup?'<span class="pd-chip info">Possível duplicado</span>':''),
- meta=[d.c.source,d.c.phone].filter(Boolean).map(esc).join(' · '),
- pop=CT.pop===d.id?'<div class="pd-pop">'+(d.pend.length?d.pend.map(t=>'<label class="pd-pr"><input type="checkbox" data-ct-done="'+esc(t.id)+'"><span><b>'+esc(t.title)+'</b><small'+(t.due<t0?' class="late"':'')+'>'+when(t.due)+(t.due<t0?' · atrasado':'')+'</small></span></label>').join(''):'<div class="pd-pr"><span><b>Sem atividades</b><small>Agende o próximo follow-up</small></span></div>')+(d.open?'<button type="button" class="pd-pa" data-ct-task="'+id+'">+ Agendar atividade</button>':'')+'</div>':'';
- return '<div class="pd-card'+(late?' late':d.stage==='GANHO'?' won':'')+'" draggable="true" data-id="'+id+'"><div class="pd-top"><div style="min-width:0"><h4>'+esc(d.c.name)+'</h4><p class="pd-sub">'+esc(d.title||'')+'</p></div>'+ico+'</div><div class="pd-vrow"><span class="pd-money">'+(Number(d.value)>0?kz(d.value):'—')+'</span><span class="pd-av">'+esc(ini(d.c.name))+'</span></div>'+(meta?'<div class="pd-meta">'+meta+'</div>':'')+(d.expected_close&&d.open?'<div class="pd-meta">Fecho previsto: '+fd(d.expected_close)+'</div>':'')+(d.open&&d.next?'<div class="pd-next">Próximo: '+esc(d.next.title)+' · '+when(d.next.due)+'</div>':'')+(d.stage==='PERDIDO'&&d.lost_reason?'<div class="pd-next">Motivo: '+esc(d.lost_reason)+'</div>':'')+(chips?'<div class="pd-chips">'+chips+'</div>':'')+(d.open?'<div class="pd-qa"><button type="button" class="pd-qb primary" data-ct-touch="'+id+'">Contactei</button><button type="button" class="pd-qb" data-ct-task="'+id+'">+ Tarefa</button></div>':'')+
- '<div class="pd-tools">'+(pv?'<button type="button" class="pd-arr" title="'+(i===4?'Reabrir em ':'Voltar a ')+pv.l+'" aria-label="Voltar a '+pv.l+'" data-ct-go="'+id+'|'+pv.k+'">'+PDI('prev')+'</button>':'<span class="pd-arr off"></span>')+'<span class="pd-mid"><button type="button" class="pd-ic" title="Ver resumo do perfil" aria-label="Ver resumo do perfil" data-ct-view="'+id+'">'+PDI('eye')+'</button><button type="button" class="pd-ic" title="Editar" aria-label="Editar" data-ct-edit="'+id+'">'+PDI('edit')+'</button>'+(d.open?'<button type="button" class="pd-ic" title="Marcar como perdido" aria-label="Marcar como perdido" data-ct-go="'+id+'|PERDIDO">'+PDI('x')+'</button>':'')+'<button type="button" class="pd-ic danger" title="Eliminar" aria-label="Eliminar" data-ct-del="'+id+'">'+PDI('trash')+'</button></span>'+(nx?'<button type="button" class="pd-arr go" title="Avançar para '+nx.l+'" aria-label="Avançar para '+nx.l+'" data-ct-go="'+id+'|'+nx.k+'">'+PDI('next')+'</button>':'<span class="pd-arr off"></span>')+'</div>'+pop+'</div>'}
+/* o mesmo cartão do CRM real; o alerta segue a mesma regra (por data do próximo passo) */
+function saAlert(d){if(!d.open)return null;if(!d.next)return{k:'none',t:'Sem próximo passo'};const t=saToday();
+ if(d.next.due<t){const n=diffDays(t,d.next.due);return{k:'late',t:'Atrasado · '+n+(n===1?' dia':' dias')}}
+ return d.next.due===t?{k:'today',t:'Contactar hoje'}:null}
+function cardHTML(d){
+ const a=saAlert(d),n=d.open?d.next:null,id=esc(d.id),k=a&&(a.k==='late'||a.k==='none')?a.k:'ok',i=STAGES.findIndex(s=>s.k===d.stage),
+ pv=i>0?(i===4?STAGES[0]:STAGES[i-1]):null,nx=i>=0&&i<3?STAGES[i+1]:null,resp=(PROFILE&&PROFILE.display_name)||'',late=!!(a&&a.k==='late'),
+ ico=d.open?'<button type="button" class="pd-st '+k+'" data-ct-pop="'+id+'" aria-label="Atividades" title="'+(a?a.t:'Próximo passo agendado')+'">'+(k==='none'?LI('alert'):k==='late'?LI('clock'):LI('calendar'))+'</button>':(d.stage==='GANHO'?'<span class="pd-pill won">GANHO</span>':'<span class="pd-pill lost">PERDIDO</span>'),
+ chips=ctEvChip(d)+nChips(d.id)+(a&&a.k==='none'?'<span class="pd-chip bad">Sem próximo passo</span>':'')+(late?'<span class="pd-chip bad">'+a.t+'</span>':'')+(a&&a.k==='today'?'<span class="pd-chip ok">Contactar hoje</span>':''),
+ meta=[d.title,d.c.source].filter(Boolean).map(esc).concat(d.c.phone?[scWa(d.c.phone)]:[]).join(' · '),
+ pop=CT.pop===d.id?'<div class="pd-pop"><div class="pd-pr"><span>'+(d.open?(n?'<b>'+esc(n.title)+'</b><small class="'+(late?'late':'')+'">'+crmWhen(n.due)+(late?' · atrasado':'')+'</small>':'<b>Sem próximo passo</b><small>Agende a próxima atividade</small>'):'<b>Negócio fechado</b>')+'</span></div>'+(d.open?'<button type="button" class="pd-pa" data-ct-view="'+id+'">+ Agendar atividade</button>':'')+'</div>':'';
+ return '<article class="pd-card'+(late?' late':d.stage==='GANHO'?' won':'')+'" draggable="true" data-id="'+id+'"><div class="pd-top"><div style="min-width:0"><h4>'+esc(d.c.name)+'</h4>'+(d.c.profession?'<p class="pd-sub">'+esc(d.c.profession)+'</p>':'')+'</div>'+ico+'</div><div class="pd-vrow"><span class="pd-money">'+(Number(d.value)>0?crmMoney(d.value):'—')+'</span><span class="pd-av" title="'+esc(resp||'Sem responsável')+'">'+esc(crmIni(resp))+'</span></div>'+(meta?'<div class="pd-meta">'+meta+'</div>':'')+(d.open&&d.expected_close?'<div class="pd-meta">Fecho previsto: '+crmDate(d.expected_close)+'</div>':'')+(n?'<div class="pd-next">Próximo: '+esc(n.title)+' · '+crmWhen(n.due)+'</div>':'')+(d.stage==='PERDIDO'&&d.lost_reason?'<div class="pd-next">Motivo: '+esc(d.lost_reason)+'</div>':'')+(chips?'<div class="pd-chips">'+chips+'</div>':'')+
+ '<div class="pd-tools">'+(pv?'<button type="button" class="pd-arr" title="'+(i===6?'Reabrir em ':'Voltar a ')+pv.l+'" aria-label="Voltar a '+pv.l+'" data-ct-go="'+id+'|'+pv.k+'">'+PDI('prev')+'</button>':'<span class="pd-arr off"></span>')+'<span class="pd-mid"><button type="button" class="pd-ic" title="Ver resumo do perfil" aria-label="Ver resumo do perfil" data-ct-view="'+id+'">'+PDI('eye')+'</button><button type="button" class="pd-ic" title="Editar" aria-label="Editar" data-ct-edit="'+id+'">'+PDI('edit')+'</button>'+(d.open?'<button type="button" class="pd-ic" title="Marcar como perdido" aria-label="Marcar como perdido" data-ct-go="'+id+'|PERDIDO">'+PDI('x')+'</button>':'')+'<button type="button" class="pd-ic danger" title="Eliminar" aria-label="Eliminar" data-ct-del="'+id+'">'+PDI('trash')+'</button></span>'+(nx?'<button type="button" class="pd-arr go" title="Avançar para '+nx.l+'" aria-label="Avançar para '+nx.l+'" data-ct-go="'+id+'|'+nx.k+'">'+PDI('next')+'</button>':'<span class="pd-arr off"></span>')+'</div>'+pop+'</article>'}
 function stripHTML(){const s=stats();
  return '<div class="ct-strip"><div><span>Abertas</span><strong>'+s.open.length+'</strong></div><div><span>Valor em aberto</span><strong>'+kz(s.val(s.open))+'</strong></div><div><span>Conversão</span><strong>'+(s.conv==null?'—':Math.round(s.conv)+'%')+'</strong></div></div>'}
 function boardHTML(){
  const q=CT.q.trim().toLowerCase(),vs=view().filter(d=>!q||(d.c.name+' '+(d.title||'')+' '+(d.c.phone||'')).toLowerCase().includes(q));
  const fa=CT.fa,fl=[['open','Abertas'],['stalled','Paradas'],['noTask','Sem follow-up'],['dup','Duplicados']];
  const list=vs.filter(d=>!fa||d[fa]);
- return '<div class="ct-bar"><input type="search" id="ctSearch" placeholder="Pesquisar nome, serviço ou telefone" value="'+esc(CT.q)+'" aria-label="Pesquisar"><div class="ct-flt">'+fl.map(f=>'<button type="button" class="ct-chip'+(fa===f[0]?' on':'')+'" data-ct-flt="'+f[0]+'">'+f[1]+' ('+vs.filter(d=>d[f[0]]).length+')</button>').join('')+'</div></div>'+
- (CT.deals.length?'':'<div class="empty">Ainda não tem oportunidades. Crie a primeira com «+ Nova oportunidade».</div>')+
- '<div class="pd-board">'+STAGES.map(s=>{const it=list.filter(d=>d.stage===s.k),tot=it.reduce((a,d)=>a+Number(d.value||0),0);return '<div class="pd-col" data-ct-col="'+s.k+'"><div class="pd-colh"><b>'+s.l+'</b><span>'+kz(tot)+' · '+it.length+(it.length===1?' negócio':' negócios')+'</span></div>'+(it.length?it.map(cardHTML).join(''):'<div class="pd-empty">Vazio</div>')+'</div>'}).join('')+'</div>'}
-
-/* ---------- Tarefas ---------- */
-function tasksHTML(){
- const vs=view(),nm=id=>{const d=vs.find(x=>x.id===id);return d?d.c.name:'(eliminada)'},t0=todayS();
- const pend=CT.tasks.filter(t=>!t.done).sort((a,b)=>a.due<b.due?-1:1),done=CT.tasks.filter(t=>t.done).sort((a,b)=>a.due<b.due?1:-1).slice(0,15);
- const row=t=>'<label class="ct-tk'+(t.done?' done':'')+'"><input type="checkbox" data-ct-done="'+esc(t.id)+'"'+(t.done?' checked':'')+'><span><strong>'+esc(t.title)+'</strong><em>'+esc(nm(t.deal_id))+'</em></span><span class="ct-tdue'+(!t.done&&t.due<t0?' late':'')+'">'+(t.due===t0?'Hoje':fd(t.due))+(!t.done&&t.due<t0?' · atrasada':'')+'</span></label>';
- return '<div class="card"><div class="cardhead"><h2>Tarefas de follow-up</h2><span class="muted smalltext">'+pend.length+' por fazer</span></div>'+(pend.length?pend.map(row).join(''):'<div class="empty">Sem tarefas pendentes. Cada oportunidade aberta devia ter a seguinte.</div>')+
- (done.length?'<h3 class="mk-h">Concluídas recentemente</h3>'+done.map(row).join(''):'')+'</div>'}
+ return '<div class="ct-bar"><input type="search" id="ctQ" placeholder="Pesquisar nome, serviço ou telefone" value="'+esc(CT.q)+'" aria-label="Pesquisar"><div class="ct-flt">'+fl.map(f=>'<button type="button" class="ct-chip'+(fa===f[0]?' on':'')+'" data-ct-flt="'+f[0]+'">'+f[1]+' ('+vs.filter(d=>d[f[0]]).length+')</button>').join('')+'</div></div>'+
+ (CT.deals.length?'':'<div class="empty">Ainda não tem oportunidades. Crie a primeira com «+ Negócio».</div>')+
+ '<div class="pd-board">'+STAGES.map(s=>{const it=list.filter(d=>d.stage===s.k),tot=it.reduce((a,d)=>a+Number(d.value||0),0);return '<div class="pd-col" data-ct-col="'+s.k+'" style="--c:'+((CRM_STAGES.find(x=>x.key===s.k)||{}).color||s.c)+'"><div class="pd-colh"><b>'+s.l+'</b><span>'+crmMoney(tot)+' · '+it.length+(it.length===1?' negócio':' negócios')+'</span></div>'+(it.length?it.map(cardHTML).join(''):'<div class="pd-empty">Sem registos</div>')+'</div>'}).join('')+'</div>'}
 
 /* ---------- Funil ---------- */
 function stats(){const vs=view(),by=k=>vs.filter(d=>d.stage===k),open=vs.filter(d=>d.open),
@@ -4894,14 +5056,14 @@ function stats(){const vs=view(),by=k=>vs.filter(d=>d.stage===k),open=vs.filter(
  won=by('GANHO'),lost=by('PERDIDO'),conv=won.length+lost.length?won.length/(won.length+lost.length)*100:null;
  const wpn=['PROPOSTA'].reduce((s,k)=>s+by(k).reduce((a,d)=>a+Number(d.value||0)*ST(k).p/100,0),0);
  return{vs,by,open,val,w,won,lost,conv,wpn,stalled:vs.filter(d=>d.stalled).length,noTask:vs.filter(d=>d.noTask).length,dupGroups:dupGroups()}}
-function dupGroups(){const m={};CT.contacts.forEach(c=>{const p=String(c.phone||'').replace(/\D/g,'');if(p)m[p]=(m[p]||0)+1});return Object.values(m).filter(n=>n>1).length}
+function dupGroups(){const m={};CT.contacts.forEach(c=>{const p=scKey(c);if(p)m[p]=(m[p]||0)+1});return Object.values(m).filter(n=>n>1).length}
 
 /* ---------- Missões (só no cenário guiado) ---------- */
 function missionsHTML(){const s=stats(),openN=s.open.length,withT=openN-s.noTask;
  const M=[
- {ok:s.noTask===0&&openN>0,t:'Nenhuma oportunidade aberta sem follow-up',d:'Cada negócio aberto precisa de uma próxima tarefa com data. Hoje faltam em <strong>'+s.noTask+'</strong> de '+openN+'.',p:withT+' de '+openN},
- {ok:s.stalled===0,t:'Recuperar as oportunidades paradas',d:'Parada = aberta e sem contacto há mais de 14 dias. Contacte o cliente e use «Contactei». Objectivo: nenhuma parada. Agora: <strong>'+s.stalled+'</strong>.',p:s.stalled+' paradas'},
- {ok:s.dupGroups===0,t:'Eliminar os contactos duplicados',d:'Procure os cartões com «Possível duplicado» (mesmo telefone), mantenha um e elimine o outro. Faltam <strong>'+s.dupGroups+'</strong>.',p:s.dupGroups+' pares'}];
+ {ok:s.noTask===0&&openN>0,t:'Nenhuma oportunidade aberta sem follow-up',d:'Cada negócio aberto precisa de um próximo agendamento. Use o filtro «Sem follow-up» no Quadro e marque na Agenda. Hoje faltam em <strong>'+s.noTask+'</strong> de '+openN+'.',p:withT+' de '+openN},
+ {ok:s.stalled===0,t:'Recuperar as oportunidades paradas',d:'Parada = aberta e sem contacto há mais de 14 dias. Use o filtro «Paradas», contacte o cliente e conclua o agendamento na Agenda. Objectivo: nenhuma parada. Agora: <strong>'+s.stalled+'</strong>.',p:s.stalled+' paradas'},
+ {ok:s.dupGroups===0,t:'Eliminar os contactos duplicados',d:'O filtro «Duplicados», no Quadro, mostra os negócios com o mesmo telefone. Na aba Contactos, mantenha uma das fichas e elimine a outra (o negócio dessa ficha sai com ela). Faltam <strong>'+s.dupGroups+'</strong>.',p:s.dupGroups+' pares'}];
  const done=M.filter(m=>m.ok).length;
  return '<div class="card"><div class="cardhead"><h2>Missões</h2><span class="muted smalltext">'+done+' de 3 cumpridas</span></div><div class="mk-bar"><i style="width:'+(done*100/3)+'%"></i></div><p class="muted smalltext">O progresso actualiza-se sozinho. Não conta para a nota.</p>'+
  M.map((m,i)=>'<div class="ct-m'+(m.ok?' ok':'')+'"><div class="ct-mk">'+(m.ok?'✓':(i+1))+'</div><div class="ct-mb"><strong>'+m.t+'</strong><p>'+m.d+'</p></div></div>').join('')+'</div>'}
@@ -4922,16 +5084,18 @@ async function shareNote(){const ta=g('ctNoteTa');if(!ta)return;if(navigator.sha
 function modalDraw(){const m=CT.modal,h=g('ctModal');if(!h)return;if(!m){h.innerHTML='';return}
  let body='';
  if(m.t==='note'){const d=m.id?view().find(x=>x.id===m.id):null;body='<h2>Ficha para as Notas</h2><p class="muted smalltext">Copie esta ficha para a app Notas do telemóvel. Serve para registar contactos fora da formação, sem precisar do portal. Mantenha-a actualizada a cada contacto.</p><textarea id="ctNoteTa" class="ct-note-ta" rows="12" spellcheck="false">'+esc(noteText(d))+'</textarea><div class="ct-mf"><button type="button" class="btn secondary small" data-ct-close>Fechar</button><button type="button" class="btn secondary small" data-ct-share>Partilhar</button><button type="button" class="btn small" data-ct-copy>Copiar</button></div>'}
+ else if(m.t==='person'){const c=byId(CT.contacts,m.id);if(!c){CT.modal=null;h.innerHTML='';return}body=scView(c)}
+ else if(m.t==='pform'){const c=m.id?byId(CT.contacts,m.id):null;body=scForm(c)}
+ else if(m.t==='agnew'){body=saNewHTML(m)}
+ else if(m.t==='ev'){const e=saFind(m.id);if(!e){CT.modal=null;h.innerHTML='';return}body=saEvHTML(e)}
  else if(m.t==='lost'){body='<h2>Porque se perdeu?</h2><p class="muted smalltext">Registar o motivo é o que permite aprender com as perdas.</p><form data-ct-form="lost"><div class="field"><label>Motivo</label><select name="r" required>'+LOST.map(r=>'<option>'+r+'</option>').join('')+'</select></div><div class="ct-mf"><button type="button" class="btn secondary small" data-ct-close>Cancelar</button><button class="btn small">Marcar como perdido</button></div></form>'}
  else if(m.t==='view'){const d=view().find(x=>x.id===m.id);if(!d){CT.modal=null;return}const t0=todayS(),when=x=>{const n=diffDays(x,t0);return n===0?'Hoje':n===1?'Amanhã':n===-1?'Ontem':fd(x)},st=ST(d.stage);
   body='<div class="pf-box"><div class="pf-head"><span class="pf-av">'+esc(ini(d.c.name))+'</span><div><h2>'+esc(d.c.name)+'</h2><p>'+esc(d.title||'Serviço não indicado')+'</p></div><span class="pd-chip '+(d.stage==='GANHO'?'ok':d.stage==='PERDIDO'?'':'info')+'">'+st.l+'</span></div>'+
-  '<div class="pf-grid"><div><label>Telefone</label><b>'+esc(d.c.phone||'—')+'</b></div><div><label>Origem</label><b>'+esc(d.c.source||'—')+'</b></div><div><label>Valor em mesa</label><b class="pf-val">'+(Number(d.value)>0?kz(d.value):'—')+'</b></div><div><label>Fecho previsto</label><b>'+(d.expected_close?fd(d.expected_close):'—')+'</b></div></div>'+
+  '<div class="pf-grid"><div><label>Telefone</label><b>'+(d.c.phone?scWa(d.c.phone):'—')+'</b></div><div><label>Origem</label><b>'+esc(d.c.source||'—')+'</b></div><div><label>Valor em mesa</label><b class="pf-val">'+(Number(d.value)>0?kz(d.value):'—')+'</b></div><div><label>Fecho previsto</label><b>'+(d.expected_close?fd(d.expected_close):'—')+'</b></div></div>'+
   (d.stage==='PERDIDO'?'<h3 class="pf-h">Motivo de perda</h3><p style="margin:0">'+esc(d.lost_reason||'Sem motivo registado')+'</p>':'')+
-  '<h3 class="pf-h">Actividades e conversa</h3><div class="pf-obs">'+(d.pend.length?d.pend.map(t=>'<div><b>'+esc(t.title)+'</b> · '+when(t.due)+(t.due<t0?' (atrasado)':'')+'</div>').join(''):'<span class="muted">Sem tarefas pendentes. Último contacto: '+fd(d.last_activity)+'.</span>')+'</div>'+
+  (d.open?'<h3 class="pf-h">Próximo passo</h3><p style="margin:0">'+(d.next?esc(d.next.title)+' · '+when(d.next.due):'<span class="muted">Ainda sem próximo passo. Último contacto: '+fd(d.last_activity)+'.</span>')+'</p>':'')+
   '<div id="ctEvents"></div><div id="ctNotes"></div>'+
   '<div class="ct-mf"><button type="button" class="btn secondary small" data-ct-close>Fechar</button><button type="button" class="btn secondary small" data-ct-note="'+esc(d.id)+'">Ficha para notas</button><button type="button" class="btn small" data-ct-edit="'+esc(d.id)+'">Editar</button></div></div>'}
-  else if(m.t==='task'){const vs=view().filter(d=>d.open||d.id===m.id),def=addDays(todayS(),2);
-  body='<h2>Nova tarefa de follow-up</h2><form data-ct-form="task"><div class="field"><label>Oportunidade</label><select name="d" required>'+vs.map(d=>'<option value="'+esc(d.id)+'"'+(d.id===m.id?' selected':'')+'>'+esc(d.c.name)+' · '+esc(d.title||'')+'</option>').join('')+'</select></div><div class="field"><label>O que fazer</label><input name="t" required maxlength="120" value="Contacto de follow-up"></div><div class="field"><label>Data</label><input name="w" type="date" required value="'+def+'"></div><div class="ct-mf"><button type="button" class="btn secondary small" data-ct-close>Cancelar</button><button class="btn small">Guardar</button></div></form>'}
  else if(m.t==='deal'){const d=m.id?view().find(x=>x.id===m.id):null,c=d?d.c:{},st0=d?d.stage:'NOVO',op=STAGES.filter(s=>OPEN(s.k));
   const fl=(l,id,inner)=>'<div class="sg-step"><label class="sg-lbl" for="'+id+'">'+l+'</label>'+inner+'</div>',inp=(id,n,v,x)=>'<div class="sg-in"><input id="'+id+'" name="'+n+'" value="'+esc(v)+'" '+(x||'')+'></div>';
   body='<h2>'+(d?'Editar':'Nova')+' oportunidade</h2><div class="ct-gd"><form data-ct-form="deal" class="ct-gl">'+
@@ -4943,8 +5107,11 @@ function modalDraw(){const m=CT.modal,h=g('ctModal');if(!h)return;if(!m){h.inner
   fl('Valor (Kz)','ctV','<div class="sg-in"><input id="ctV" name="v" inputmode="decimal" placeholder="0,00" value="'+esc(d?d.value:'')+'"><span>KZ</span></div>')+
   fl('Fecho previsto','ctF','<div class="sg-in"><input id="ctF" name="f" type="date" value="'+esc(d&&d.expected_close||'')+'"></div>')+'</div>'+
   '<div class="ct-mf"><button type="button" class="btn secondary small" data-ct-close>Cancelar</button><button class="btn small">Registar</button></div></form><aside class="ct-gr" id="ctInfo">'+stgInfo(st0,d?d.value:'')+'</aside></div>'}
- h.innerHTML='<div class="ct-ov" data-ct-close-bg><div class="ct-mbox'+(m.t==='deal'?' wide':'')+'" role="dialog" aria-modal="true">'+body+'</div></div>';
- if(m.t==='view'){ctEvDraw(m.id);ctNotesDraw(m.id)}const f=h.querySelector('input:not([type=hidden]),select');if(f&&m.t!=='lost')f.focus()}
+ const ag=m.t==='agnew'||m.t==='ev',cor=m.t==='ev'?agKc(saFind(m.id).kind)[2]:'';
+ h.innerHTML='<div class="ct-ov" data-ct-close-bg><div class="'+(ag?'sa-agn'+(m.t==='ev'?' sa-evbox':''):'ct-mbox'+(m.t==='deal'?' wide':''))+'"'+(cor?' style="border-top-color:'+cor+'"':'')+' role="dialog" aria-modal="true" tabindex="-1">'+body+'</div></div>';
+ if(m.t==='view'){const b=g('ctEvents');if(b)b.innerHTML=saRO(m.id);ctNotesDraw(m.id)}const f=m.t==='lost'||m.t==='person'||m.t==='view'||m.t==='ev'?null:h.querySelector(m.t==='agnew'?'[name=t]':'input:not([type=hidden]),select');
+ /* o foco fica dentro da janela, para a tecla Escape a fechar */
+ if(f)f.focus();else{const bx=h.querySelector('[role=dialog]');if(bx)bx.focus({preventScroll:true})}}
 
 /* ---------- Acções ---------- */
 async function patchDeal(id,patch){const r=await SB.from('av_sim_deals').update(Object.assign({updated_at:new Date().toISOString()},patch)).eq('id',id);if(fail(r))return false;
@@ -4954,57 +5121,125 @@ async function move(id,stage,reason){
  if(stage==='PERDIDO'&&reason==null){CT.modal={t:'lost',id};draw();return}
  const patch={stage,last_activity:todayS(),lost_reason:stage==='PERDIDO'?reason:null};
  if(!await patchDeal(id,patch))return draw();
- if(stage==='GANHO'&&!CT.tasks.some(t=>t.deal_id===id&&!t.done)){
-  const rows=[['Contacto de acompanhamento (dia 7)',7],['Contacto de acompanhamento (dia 30)',30]].map(x=>({deal_id:id,mode:CT.mode,title:x[0],due:addDays(todayS(),x[1])}));
-  const r=await SB.from('av_sim_tasks').insert(rows).select();if(!fail(r,'Negócio ganho, mas não foi possível criar as tarefas de acompanhamento.')){(r.data||[]).forEach(t=>CT.tasks.push(t));toast('Ganho. Criei os contactos de acompanhamento do dia 7 e do dia 30.')}}
+ if(stage==='GANHO'&&CT.evOk!==false&&!saItems().some(e=>e.deal_id===id&&!e.done)){
+  const rows=[['Contacto de acompanhamento (dia 7)',7],['Contacto de acompanhamento (dia 30)',30]].map(x=>({deal_id:id,mode:CT.mode,kind:'tarefa',title:x[0],starts_at:evIso(addDays(todayS(),x[1]),'09:00'),duration_min:30}));
+  const r=await SB.from('av_sim_events').insert(rows).select();if(!fail(r,'Negócio ganho, mas não foi possível marcar os contactos de acompanhamento.')){(r.data||[]).forEach(e=>(CT.ev[id]=CT.ev[id]||[]).push(e));toast('Ganho. Marquei na Agenda os contactos do dia 7 e do dia 30.')}}
  draw()}
-async function touch(id){if(await patchDeal(id,{last_activity:todayS()}))toast('Contacto registado.');draw()}
-async function del(id){const d=view().find(x=>x.id===id);if(!d||!confirm('Eliminar «'+d.c.name+'»? As tarefas desta oportunidade também são eliminadas.'))return;
- const r=await SB.from('av_sim_contacts').delete().eq('id',d.contact_id);if(fail(r,'Não foi possível eliminar.'))return;
- CT.contacts=CT.contacts.filter(c=>c.id!==d.contact_id);CT.deals=CT.deals.filter(x=>x.contact_id!==d.contact_id);CT.tasks=CT.tasks.filter(t=>CT.deals.some(x=>x.id===t.deal_id));draw()}
-async function toggleTask(id,on){const r=await SB.from('av_sim_tasks').update({done:on}).eq('id',id);if(fail(r))return draw();const t=byId(CT.tasks,id);if(t)t.done=on;draw()}
+async function del(id){const d=view().find(x=>x.id===id);if(!d||!confirm('Eliminar o negócio de «'+d.c.name+'»? Os agendamentos e as notas deste negócio também são eliminados. A ficha continua em Contactos.'))return;
+ const r=await SB.from('av_sim_deals').delete().eq('id',id);if(fail(r,'Não foi possível eliminar.'))return;
+ dropDeals([id]);draw()}
 async function saveDeal(f){
  const e=CT.modal.id,n=f.n.value.trim();if(!n)return;const v=f.v.value.trim()===''?0:num(f.v.value);if(!isFinite(v)||v<0){toast('Valor inválido.');return}
- const cp={name:n,phone:f.p.value.trim()||null,source:f.o.value},dp={title:f.s.value.trim(),value:v,expected_close:f.f.value||null};
- if(e){const d=byId(CT.deals,e);let r=await SB.from('av_sim_contacts').update(cp).eq('id',d.contact_id);if(fail(r))return;Object.assign(byId(CT.contacts,d.contact_id),cp);if(!await patchDeal(e,dp))return}
- else{let r=await SB.from('av_sim_contacts').insert(Object.assign({mode:CT.mode},cp)).select();if(fail(r)||!r.data||!r.data[0])return;const c=r.data[0];CT.contacts.push(c);
-  r=await SB.from('av_sim_deals').insert(Object.assign({mode:CT.mode,contact_id:c.id,stage:f.e.value,last_activity:todayS()},dp)).select();if(fail(r)||!r.data||!r.data[0])return;CT.deals.push(r.data[0]);toast('Oportunidade criada. Não se esqueça do follow-up.')}
+ const raw=f.p.value.trim(),key=crmWaNum(raw),cp={name:n,phone:key||raw||null,source:f.o.value},dp={title:f.s.value.trim(),value:v,expected_close:f.f.value||null};
+ if(e){const d=byId(CT.deals,e),cur=byId(CT.contacts,d.contact_id);if(key&&(!cur||scKey(cur)!==key)&&scTaken(key,d.contact_id)){toast('Já existe um contacto com este telefone.');return}let r=await SB.from('av_sim_contacts').update(cp).eq('id',d.contact_id);if(fail(r))return;Object.assign(byId(CT.contacts,d.contact_id),cp);if(!await patchDeal(e,dp))return}
+ else{let c=key?CT.contacts.find(x=>scKey(x)===key):null,r;const had=!!c;
+  if(!c){r=await SB.from('av_sim_contacts').insert(Object.assign({mode:CT.mode},cp)).select();if(fail(r)||!r.data||!r.data[0])return;c=r.data[0];CT.contacts.push(c)}
+  r=await SB.from('av_sim_deals').insert(Object.assign({mode:CT.mode,contact_id:c.id,stage:f.e.value,last_activity:todayS()},dp)).select();if(fail(r)||!r.data||!r.data[0])return;CT.deals.push(r.data[0]);toast(had?'Negócio ligado à ficha de «'+c.name+'», que já tem este telefone.':'Oportunidade criada. Não se esqueça do follow-up.')}
  CT.modal=null;draw()}
-async function saveTask(f){const r=await SB.from('av_sim_tasks').insert({mode:CT.mode,deal_id:f.d.value,title:f.t.value.trim(),due:f.w.value}).select();if(fail(r)||!r.data||!r.data[0])return;CT.tasks.push(r.data[0]);CT.modal=null;draw()}
 async function resetGuided(){if(!confirm('Repor o cenário guiado? Perde o que fez neste cenário e volta ao ponto de partida. O modo «Meu negócio» não é afectado.'))return;
- const r=await SB.rpc('av_sim_reset',{p_mode:'guiado'});if(fail(r,'Não foi possível repor o cenário.'))return;CT.m4=null;CT.loaded=false;await load();toast('Cenário reposto.')}
+ const r=await SB.rpc('av_sim_reset',{p_mode:'guiado'});if(fail(r,'Não foi possível repor o cenário.'))return;CT.m4=null;CT.loaded=false;CT.ag.ref=CT.ag.sel='';CT.ag.scroll=null;await load();toast('Cenário reposto.')}
+
+/* ---------- Sequências de treino: lembretes ao dia 1, 7 e 30. O formando envia; nada segue sozinho ---------- */
+const SS_DEF={1:'Olá {nome}, aqui é {assinatura}. Obrigado pelo seu interesse em {turma}. Tem alguma dúvida que eu possa esclarecer?',
+ 7:'Olá {nome}, passo para saber se já pensou em {turma}. Se quiser, explico-lhe as condições e os prazos. {assinatura}',
+ 30:'Olá {nome}, há cerca de um mês falámos sobre {turma}. Ainda faz sentido para si? Diga-me e combinamos. {assinatura}'};
+/* cada formando lê e escreve apenas as suas linhas (o formador também vê as dos outros, por isso o filtro) */
+async function ssLoad(){try{const q=t=>{let x=SB.from(t).select('*');if(USER&&USER.id)x=x.eq('user_id',USER.id);return x};
+  const [a,b]=await Promise.all([q('av_sim_seq_templates'),q('av_sim_seq_sends').limit(5000)]);if(a.error)throw a.error;if(b.error)throw b.error;
+  CT.seq={ok:true,tpl:a.data||[],sent:b.data||[],draft:{}}}catch(_){CT.seq={ok:false,tpl:[],sent:[],draft:{}}}}
+const ssTpl=()=>[1,7,30].map(n=>CT.seq.tpl.find(t=>t.day_offset===n)||{day_offset:n,body:SS_DEF[n],active:true});
+function ssFill(body,d){const nome=String(d.c.name||'').trim(),first=nome.split(/\s+/)[0]||'';
+ return String(body||'').replace(/\{nome_completo\}/g,()=>nome).replace(/\{nome\}/g,()=>first).replace(/\{turma\}/g,()=>d.title||'o nosso serviço').replace(/\{assinatura\}/g,()=>(PROFILE&&PROFILE.display_name)||'a nossa equipa')}
+/* a mesma regra do CRM real: negócios em aberto, a contar da data de entrada */
+function ssItems(){const T=saToday(),act=ssTpl().filter(t=>t.active!==false),done=new Set(CT.seq.sent.map(x=>x.deal_id+'|'+x.day_offset)),out=[];let nophone=0,old=0;
+ view().filter(d=>d.open).forEach(d=>{const en=d.entered_on||(d.created_at?evDay(d.created_at):'');if(!en)return;const num=crmWaNum(d.c.phone);
+  act.forEach(t=>{if(done.has(d.id+'|'+t.day_offset))return;const due=agAdd(String(en).slice(0,10),t.day_offset),diff=seqDiff(due,T);
+   if(diff>SEQ_LATE_MAX){old++;return}if(diff<-SEQ_AHEAD)return;if(!num){nophone++;return}
+   out.push({d,t,due,diff,num})})});
+ out.sort((a,b)=>a.due.localeCompare(b.due)||String(a.d.c.name).localeCompare(String(b.d.c.name),'pt'));return{out,nophone,old}}
+function ssHTML(){
+ if(!CT.seq.ok)return '<div class="card"><div class="empty">As Sequências ainda não estão disponíveis. Peça ao formador para activar o simulador.</div></div>';
+ const r=ssItems(),hoje=r.out.filter(x=>x.diff===0),atraso=r.out.filter(x=>x.diff>0),prox=r.out.filter(x=>x.diff<0),pend=hoje.concat(atraso).sort((a,b)=>a.due.localeCompare(b.due));
+ const item=x=>{const m=ssFill(x.t.body,x.d),key=esc(x.d.id+'|'+x.t.day_offset),chip=x.diff>0?'<span class="crm-alert late">atrasada '+x.diff+' d</span>':'<span class="crm-alert today">hoje</span>',
+  wa=CT.mode==='guiado'?'<button type="button" class="btn small" data-ss-demo="'+key+'">Abrir WhatsApp</button>':'<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/'+x.num+'?text='+encodeURIComponent(m)+'">Abrir WhatsApp</a>';
+  return '<div class="sq-it"><div class="sq-h"><b>'+esc(x.d.c.name||'Sem nome')+'</b><span class="muted smalltext">+'+esc(x.num)+'</span><span class="sq-day">Dia '+x.t.day_offset+'</span>'+chip+'</div><p class="sq-msg">'+esc(m)+'</p><div class="sq-b">'+wa+'<button type="button" class="btn secondary small" data-ss-copy="'+key+'">Copiar</button><button type="button" class="btn secondary small" data-ss-sent="'+key+'">Já enviei</button><button type="button" class="btn secondary small" data-ss-skip="'+key+'">Dispensar</button></div></div>'};
+ const tpl=ssTpl().map(t=>{const n=t.day_offset,r2=CT.seq.draft[n]||{},body=r2.body!==undefined?r2.body:t.body,on=r2.active!==undefined?r2.active:t.active!==false;
+  return '<div class="sq-tpl"><div class="sq-h"><b>Dia '+n+'</b><label class="sq-chk"><input type="checkbox" data-ss-act="'+n+'"'+(on?' checked':'')+'> Activa</label></div><textarea data-ss-body="'+n+'" maxlength="2000" aria-label="Mensagem do dia '+n+'">'+esc(body)+'</textarea><div class="sq-b"><button type="button" class="btn small" data-ss-save="'+n+'">Guardar modelo</button></div></div>'}).join('');
+ return '<div class="ss-wrap"><div class="crm-sum sq-sum"><div><span>Para enviar hoje</span><strong>'+hoje.length+'</strong></div><div><span>Em atraso</span><strong>'+atraso.length+'</strong></div><div><span>Próximos '+SEQ_AHEAD+' dias</span><strong>'+prox.length+'</strong></div></div>'
+ +'<div class="card"><div class="cardhead"><h2>Mensagens a enviar</h2><span class="muted smalltext">Você envia; o CRM só lembra</span></div>'+(pend.length?pend.map(item).join(''):'<div class="crm-empty">Nada para enviar agora.</div>')
+ +(r.nophone||r.old?'<p class="muted smalltext" style="margin:10px 0 0">'+(r.nophone?r.nophone+' lembrete(s) sem telefone válido. ':'')+(r.old?r.old+' com mais de '+SEQ_LATE_MAX+' dias de atraso, ignorados.':'')+'</p>':'')+'</div>'
+ +(prox.length?'<div class="card"><div class="cardhead"><h2>Próximos dias</h2></div>'+prox.map(x=>'<div class="sq-nx"><span><b>'+esc(x.d.c.name||'Sem nome')+'</b> <span class="sq-day">Dia '+x.t.day_offset+'</span></span><span class="muted smalltext">'+new Date(x.due+'T12:00:00').toLocaleDateString('pt-PT',{day:'numeric',month:'short'})+'</span></div>').join('')+'</div>':'')
+ +'<div class="card"><div class="cardhead"><h2>Modelos de mensagem</h2></div><p class="muted smalltext" style="margin:0 0 8px">Variáveis: {nome} (primeiro nome), {nome_completo}, {turma} (o serviço do negócio), {assinatura} (o seu nome). As sequências contam a partir da data de entrada do lead; só aparecem negócios em aberto.</p>'+tpl+'</div></div>'}
+/* texto da mensagem de um lembrete «negócio|dia» */
+function ssMsg(key){const p=key.split('|'),d=view().find(x=>x.id===p[0]),t=ssTpl().find(x=>x.day_offset===+p[1]);return d&&t?{d,text:ssFill(t.body,d)}:null}
+async function ssClick(b){const D=b.dataset;
+ if(D.ssDemo){const m=ssMsg(D.ssDemo);if(m)scDemo(crmWaNum(m.d.c.phone),m.text);return}
+ if(D.ssCopy){const m=ssMsg(D.ssCopy);if(!m)return;
+  try{await navigator.clipboard.writeText(m.text);toast('Mensagem copiada.')}catch(_){const a=document.createElement('textarea');a.value=m.text;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(__){}a.remove();toast(ok?'Mensagem copiada.':'Não foi possível copiar.')}return}
+ if(D.ssSent||D.ssSkip){const p=(D.ssSent||D.ssSkip).split('|'),row={deal_id:p[0],day_offset:+p[1],status:D.ssSent?'sent':'skipped'};b.disabled=true;
+  const r=await SB.from('av_sim_seq_sends').insert(row).select().single();
+  if(r.error&&r.error.code!=='23505'){toast('Não foi possível registar.');b.disabled=false;return}
+  CT.seq.sent.push(r.data||row);draw();toast(row.status==='sent'?'Registada como enviada.':'Mensagem dispensada.');return}
+ if(D.ssSave){const n=+D.ssSave,ta=root().querySelector('[data-ss-body="'+n+'"]'),ck=root().querySelector('[data-ss-act="'+n+'"]');if(!ta||!ck)return;
+  const row={body:ta.value.trim(),active:ck.checked},old=CT.seq.tpl.find(t=>t.day_offset===n);
+  if(!row.body){toast('Escreva a mensagem antes de guardar.');ta.focus();return}
+  b.disabled=true;
+  const upd=()=>{let q=SB.from('av_sim_seq_templates').update(row).eq('day_offset',n);if(USER&&USER.id)q=q.eq('user_id',USER.id);return q.select().single()};
+  let r=old?await upd():await SB.from('av_sim_seq_templates').insert(Object.assign({day_offset:n},row)).select().single();
+  if(!old&&r.error&&r.error.code==='23505')r=await upd();
+  if(r.error||!r.data){toast('Não foi possível guardar.');b.disabled=false;return}
+  CT.seq.tpl=CT.seq.tpl.filter(t=>t.day_offset!==n).concat([r.data]);delete CT.seq.draft[n];draw();toast('Modelo guardado.')}}
+/* o mesmo resumo em blocos com filete vermelho do CRM real */
+document.head.insertAdjacentHTML('beforeend','<style id="sim-seq">#ctRoot .sq-sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#ctRoot .sq-sum>div{display:block;padding:12px 16px;background:#faf6f6;border:0;border-top:3px solid var(--red);border-radius:12px;box-shadow:none}#ctRoot .sq-sum span{display:block;font-size:11px;color:var(--muted);font-weight:600}#ctRoot .sq-sum strong{display:block;font-size:24px;margin:4px 0 2px;white-space:nowrap}#ctRoot .ss-wrap .card{margin-bottom:14px}#ctRoot .ss-wrap a.btn{text-decoration:none;display:inline-flex;align-items:center}#ctDemo .sq-msg{max-height:40vh;overflow:auto}@media(max-width:560px){#ctRoot #ctTabs{flex-wrap:wrap;overflow:visible;row-gap:8px}}@media(max-width:760px){#ctRoot .sq-sum>div{padding:10px}#ctRoot .sq-sum strong{font-size:20px}}</style>');
 
 /* ---------- Eventos ---------- */
 async function onClick(e){
+ if(e.target.hasAttribute('data-sc-demo-bg')||e.target.closest('[data-sc-demo-close]')){scDemo(null);return}
+ const wa=e.target.closest('[data-sc-wa]');if(wa){scDemo(wa.dataset.scWa);return}
+ const ss=e.target.closest('[data-ss-demo],[data-ss-copy],[data-ss-sent],[data-ss-skip],[data-ss-save]');if(ss){await ssClick(ss);return}
+ const row=e.target.closest('[data-sc-open]');if(row&&!e.target.closest('a,button')){CT.modal={t:'person',id:row.dataset.scOpen};draw();return}
  const bg=e.target.closest('[data-ct-close-bg]');if(bg&&e.target===bg){CT.modal=null;draw();return}
+ const sa=e.target.closest('[data-sa-nav],[data-sa-mode],[data-sa-gotoday],[data-sa-ev],[data-sa-col],[data-sa-cell]');if(sa){saClick(sa,e);return}
  const t=e.target.closest('button,input[type=checkbox]');
  if(!t){if(e.target.closest('.pd-pop'))return;const cd=e.target.closest('.pd-card');if(cd){if(!cd.classList.contains('is-expanded')){root().querySelectorAll('.pd-card.is-expanded').forEach(n=>n.classList.remove('is-expanded'));cd.classList.add('is-expanded')}else{CT.pop=null;CT.modal={t:'deal',id:cd.dataset.id};draw()}return}if(CT.pop){CT.pop=null;draw()}return}
- const D=t.dataset;if(D.ctPop){CT.pop=CT.pop===D.ctPop?null:D.ctPop;draw();return}if(D.ctDone===undefined)CT.pop=null;
+ const D=t.dataset;if(D.ctPop){CT.pop=CT.pop===D.ctPop?null:D.ctPop;draw();return}CT.pop=null;
  if(t.hasAttribute('data-ct-copy')){copyNote();return}
  if(t.hasAttribute('data-ct-share')){shareNote();return}
- if(ctNotesClick(t,D))return;if(t.dataset.evNs)return;
+ if(ctNotesClick(t,D))return;
   if(D.ctNote!==undefined){CT.modal={t:'note',id:D.ctNote||null};draw();return}
  if(D.ctStg){const f=t.closest('form');f.elements.e.value=D.ctStg;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));g('ctInfo').innerHTML=stgInfo(D.ctStg,f.elements.v.value);return}
- if(D.ctMode){CT.mode=D.ctMode;CT.tab='quadro';CT.fa=null;CT.q='';CT.loaded=false;CT.deals=CT.contacts=CT.tasks=[];draw();await load();return}
+ if(D.saNew!==undefined){saNewOpen(D.saNew);return}
+ if(D.saDone!==undefined){saDone(D.saDone,t.checked);return}
+ if(D.saIcs){saIcs(D.saIcs);return}
+ if(D.saDel){saDel(D.saDel);return}
+ if(D.saDeal){CT.modal={t:'view',id:D.saDeal};draw();return}
+ if(D.saP){const id=CT.modal&&CT.modal.id,x=saFind(id);if(!x){CT.modal=null;draw();return}
+  if(D.saP==='ics')saIcs(id);else if(D.saP==='deal'){CT.modal={t:'view',id:x.deal_id};draw()}else if(D.saP==='done'){t.disabled=true;CT.modal=null;await saDone(id,!x.done)}else if(D.saP==='del'){CT.modal=null;if(!await saDel(id)){CT.modal={t:'ev',id};draw()}}return}
+ if(D.scDeal){CT.modal={t:'view',id:D.scDeal};draw();return}
+ if(D.scEdit){CT.modal={t:'pform',id:D.scEdit};draw();return}
+ if(D.scBack){CT.modal={t:'person',id:D.scBack};draw();return}
+ if(D.scDel){delPerson(D.scDel);return}
+ if(D.ctMode){CT.mode=D.ctMode;CT.tab='quadro';CT.fa=null;CT.q='';CT.cq='';CT.ag.ref=CT.ag.sel='';CT.ag.scroll=null;CT.loaded=false;CT.deals=CT.contacts=CT.tasks=[];draw();await load();return}
  if(D.ctTab){CT.tab=D.ctTab;draw();return}
  if(D.ctFlt){CT.fa=CT.fa===D.ctFlt?null:D.ctFlt;draw();return}
- if(t.hasAttribute('data-ct-new')){CT.modal={t:'deal'};draw();return}
+ if(t.hasAttribute('data-ct-new')){CT.modal={t:CT.tab==='contactos'?'pform':'deal'};draw();return}
  if(t.hasAttribute('data-ct-reset')){resetGuided();return}
  if(t.hasAttribute('data-ct-close')){CT.modal=null;draw();return}
- if(D.ctGo){const [gi,gs]=D.ctGo.split('|');move(gi,gs);return}if(D.ctView){CT.modal={t:'view',id:D.ctView};draw();return}if(D.ctTouch){touch(D.ctTouch);return}
- if(D.ctTask){CT.modal={t:'task',id:D.ctTask};draw();return}
+ if(D.ctGo){const [gi,gs]=D.ctGo.split('|');move(gi,gs);return}if(D.ctView){CT.modal={t:'view',id:D.ctView};draw();return}
  if(D.ctEdit){CT.modal={t:'deal',id:D.ctEdit};draw();return}
  if(D.ctDel){del(D.ctDel);return}
- if(D.ctDone!==undefined){toggleTask(D.ctDone,t.checked)}}
+}
 function onChange(e){const t=e.target;if(t.dataset.ctMove){CT.pop=null;move(t.dataset.ctMove,t.value)}}
-function onInput(e){const t=e.target;const fm=t.form;if(fm&&fm.dataset&&fm.dataset.ctForm==='deal'){if(t.name==='n'){const r=g('ctRev');if(r)r.classList.toggle('hidden',!t.value.trim())}if(t.name==='v'){const st=fm.elements.e?fm.elements.e.value:(byId(CT.deals,CT.modal&&CT.modal.id)||{}).stage||'NOVO';g('ctInfo').innerHTML=stgInfo(st,t.value)}return}
- if(t.id==='ctSearch'){CT.q=t.value;const p=g('ctPanel'),pos=t.selectionStart;p.innerHTML='<div class="card ct-card">'+boardHTML()+'</div>';const n=g('ctSearch');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}}
+function onInput(e){const t=e.target;const sn=t.dataset&&(t.dataset.ssBody||t.dataset.ssAct);if(sn){const r=CT.seq.draft[sn]=CT.seq.draft[sn]||{};if(t.dataset.ssBody)r.body=t.value;else r.active=t.checked;return}const fm=t.form;if(fm&&fm.dataset&&fm.dataset.ctForm==='deal'){if(t.name==='n'){const r=g('ctRev');if(r)r.classList.toggle('hidden',!t.value.trim())}if(t.name==='v'){const st=fm.elements.e?fm.elements.e.value:(byId(CT.deals,CT.modal&&CT.modal.id)||{}).stage||'NOVO';g('ctInfo').innerHTML=stgInfo(st,t.value)}return}
+ if(t.id==='scSearch'){CT.cq=t.value;const l=g('scList');if(l)l.innerHTML=scTable();return}
+ if(t.id==='ctQ'){CT.q=t.value;const p=g('ctPanel'),pos=t.selectionStart;p.innerHTML='<div class="card ct-card">'+boardHTML()+'</div>';const n=g('ctQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}}
 async function onSubmit(e){const f=e.target;
 
  const k=f.dataset.ctForm;if(!k)return;e.preventDefault();
  if(k==='lost'){const id=CT.modal.id;CT.modal=null;await move(id,'PERDIDO',f.r.value)}
- else if(k==='deal')await saveDeal(f);else if(k==='task')await saveTask(f)}
-function onKey(e){if(e.key==='Escape'&&CT.modal){CT.modal=null;draw()}}
+ else if(k==='deal')await saveDeal(f);else if(k==='agnew')await saSave(f);else if(k==='person')await savePerson(f)}
+function onKey(e){if(e.key==='Escape'){if(g('ctDemo')&&g('ctDemo').firstChild){scDemo(null);return}if(CT.modal){CT.modal=null;draw()}return}
+ if(e.key==='Enter'&&e.target.matches&&e.target.matches('tr[data-sc-open]')){e.preventDefault();CT.modal={t:'person',id:e.target.dataset.scOpen};draw()}}
 
 let WIRED=false;
 window.ctOpen=function(){const r=root();if(!r)return;
@@ -5012,7 +5247,7 @@ window.ctOpen=function(){const r=root();if(!r)return;
   r.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.pd-card');if(!c)return;CT.drag=c.dataset.id;e.dataTransfer.setData('text/plain',CT.drag);e.dataTransfer.effectAllowed='move'});
   r.addEventListener('dragover',e=>{const col=e.target.closest&&e.target.closest('[data-ct-col]');if(!col||!CT.drag)return;e.preventDefault();r.querySelectorAll('.pd-col.over').forEach(n=>{if(n!==col)n.classList.remove('over')});col.classList.add('over')});
   r.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('[data-ct-col]');if(!col||!CT.drag)return;e.preventDefault();const id=CT.drag;CT.drag=null;col.classList.remove('over');CT.pop=null;move(id,col.dataset.ctCol)});
-  r.addEventListener('dragend',()=>{CT.drag=null;r.querySelectorAll('.pd-col.over').forEach(n=>n.classList.remove('over'))});r.addEventListener('click',onClick);r.addEventListener('change',onChange);r.addEventListener('input',onInput);r.addEventListener('submit',onSubmit);r.addEventListener('keydown',onKey)}
+  r.addEventListener('dragend',()=>{CT.drag=null;r.querySelectorAll('.pd-col.over').forEach(n=>n.classList.remove('over'))});r.addEventListener('click',onClick);r.addEventListener('change',onChange);r.addEventListener('input',onInput);r.addEventListener('submit',onSubmit);document.addEventListener('keydown',e=>{const x=root();if(x&&x.offsetParent)onKey(e)})}
  if(!r.firstChild)shell();if(!CT.loaded&&!CT.loading)load();else draw()};
 window.ctCalc={stats:()=>stats()};
 })();
@@ -5326,7 +5561,7 @@ const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(
 function icsDownload(e,who){const s=new Date(e.starts_at),en=new Date(s.getTime()+(Number(e.duration_min)>0?Number(e.duration_min):30)*60000);
  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Portal de Formacao AV//Agenda//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+(e.id||Date.now())+'@portal-av','DTSTAMP:'+icsStamp(Date.now()),'DTSTART:'+icsStamp(s),'DTEND:'+icsStamp(en),'SUMMARY:'+icsEsc(evKind(e.kind)+': '+e.title),who?'DESCRIPTION:'+icsEsc('Contacto: '+who):'','BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean);
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='lembrete.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-function evIcs(ns,id){const e=evFind(ns==='crm'?CRM_EV:CT.ev,id);if(!e)return;const d=ns==='crm'?CRM_DEALS.find(x=>x.id===e.deal_id):byId(CT.deals,e.deal_id);icsDownload(e,d&&(d.nome||d.name))}
+function evIcs(ns,id){const e=evFind(CRM_EV,id);if(!e)return;const d=CRM_DEALS.find(x=>x.id===e.deal_id);icsDownload(e,d&&d.nome)}
 var AG={mode:(window.innerWidth<900?'day':'week'),ref:'',sel:'',scroll:null};
 const agKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const agAdd=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return agKey(d)};
