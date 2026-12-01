@@ -4744,7 +4744,7 @@ const fd=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-PT'):'—';
 function num(s){s=String(s==null?'':s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return isFinite(n)?n:NaN}
 const g=id=>document.getElementById(id),root=()=>g('ctRoot');
 
-let CT={mode:'guiado',tab:'quadro',deals:[],contacts:[],tasks:[],loaded:false,loading:false,err:null,modal:null,q:'',cq:'',ficha:true,seq:{ok:null,tpl:[],sent:[],draft:{}},ag:{mode:(window.innerWidth<900?'day':'week'),ref:'',sel:'',scroll:null},fa:null,m4:null,pop:null,drag:null};
+let CT={mode:'guiado',tab:'quadro',deals:[],contacts:[],tasks:[],loaded:false,loading:false,err:null,modal:null,q:'',cq:'',ficha:true,seq:{ok:null,tpl:[],sent:[],draft:{}},ag:{mode:(window.innerWidth<900?'day':'week'),ref:'',sel:'',scroll:null},fa:null,vw:(()=>{try{return localStorage.getItem('av_ct_vw')==='v'?'v':'h'}catch(_){return 'h'}})(),m4:null,pop:null,drag:null};
 const ini=n=>(String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
 
 /* ---------- Dados ---------- */
@@ -5011,9 +5011,9 @@ function boardHTML(){
  const q=CT.q.trim().toLowerCase(),vs=view().filter(d=>!q||(d.c.name+' '+(d.title||'')+' '+(d.c.phone||'')).toLowerCase().includes(q));
  const fa=CT.fa,fl=[['open','Abertas'],['stalled','Paradas'],['noTask','Sem follow-up'],['dup','Duplicados']];
  const list=vs.filter(d=>!fa||d[fa]);
- return '<div class="ct-bar"><input type="search" id="ctQ" placeholder="Pesquisar nome, serviço ou telefone" value="'+esc(CT.q)+'" aria-label="Pesquisar"><div class="ct-flt">'+fl.map(f=>'<button type="button" class="ct-chip'+(fa===f[0]?' on':'')+'" data-ct-flt="'+f[0]+'">'+f[1]+' ('+vs.filter(d=>d[f[0]]).length+')</button>').join('')+'</div></div>'+
+ return '<div class="ct-bar"><input type="search" id="ctQ" placeholder="Pesquisar nome, serviço ou telefone" value="'+esc(CT.q)+'" aria-label="Pesquisar"><div class="ct-flt">'+fl.map(f=>'<button type="button" class="ct-chip'+(fa===f[0]?' on':'')+'" data-ct-flt="'+f[0]+'">'+f[1]+' ('+vs.filter(d=>d[f[0]]).length+')</button>').join('')+'</div><div class="ct-vw" role="group" aria-label="Disposição do quadro"><button type="button" class="ct-chip'+(CT.vw==='h'?' on':'')+'" data-ct-vw="h" aria-pressed="'+(CT.vw==='h')+'">&harr; Horizontal</button><button type="button" class="ct-chip'+(CT.vw==='v'?' on':'')+'" data-ct-vw="v" aria-pressed="'+(CT.vw==='v')+'">&darr; Vertical</button></div></div>'+
  (CT.deals.length?'':'<div class="empty">Ainda não tem oportunidades. Crie a primeira com «+ Negócio».</div>')+
- '<div class="pd-board">'+STAGES.map(s=>{const it=list.filter(d=>d.stage===s.k),tot=it.reduce((a,d)=>a+Number(d.value||0),0);return '<div class="pd-col" data-ct-col="'+s.k+'" style="--c:'+((CRM_STAGES.find(x=>x.key===s.k)||{}).color||s.c)+'"><div class="pd-colh"><b>'+s.l+'</b><span>'+crmMoney(tot)+' · '+it.length+(it.length===1?' negócio':' negócios')+'</span></div>'+(it.length?it.map(cardHTML).join(''):'<div class="pd-empty">Sem registos</div>')+'</div>'}).join('')+'</div>'}
+ '<div class="pd-board'+(CT.vw==='v'?' pd-vert':'')+'">'+STAGES.map(s=>{const it=list.filter(d=>d.stage===s.k),tot=it.reduce((a,d)=>a+Number(d.value||0),0);return '<div class="pd-col" data-ct-col="'+s.k+'" style="--c:'+((CRM_STAGES.find(x=>x.key===s.k)||{}).color||s.c)+'"><div class="pd-colh"><b>'+s.l+'</b><span>'+crmMoney(tot)+' · '+it.length+(it.length===1?' negócio':' negócios')+'</span></div>'+(it.length?it.map(cardHTML).join(''):'<div class="pd-empty">Sem registos</div>')+'</div>'}).join('')+'</div>'}
 
 /* ---------- Funil ---------- */
 function stats(){const vs=view(),by=k=>vs.filter(d=>d.stage===k),open=vs.filter(d=>d.open),
@@ -5177,6 +5177,7 @@ async function onClick(e){
  if(D.ctMode){CT.mode=D.ctMode;CT.tab='quadro';CT.fa=null;CT.q='';CT.cq='';CT.ag.ref=CT.ag.sel='';CT.ag.scroll=null;CT.loaded=false;CT.deals=CT.contacts=CT.tasks=[];draw();await load();return}
  if(D.ctTab){CT.tab=D.ctTab;draw();return}
  if(D.ctFlt){CT.fa=CT.fa===D.ctFlt?null:D.ctFlt;draw();return}
+ if(D.ctVw){CT.vw=D.ctVw==='v'?'v':'h';try{localStorage.setItem('av_ct_vw',CT.vw)}catch(_){}draw();return}
  if(t.hasAttribute('data-ct-new')){CT.modal={t:CT.tab==='contactos'?'pform':'deal'};draw();return}
  if(t.hasAttribute('data-ct-reset')){resetGuided();return}
  if(t.hasAttribute('data-ct-close')){CT.modal=null;draw();return}
@@ -5874,6 +5875,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visi
 
 /* nome da marca mais longo */
 .brand>span:last-child{letter-spacing:.06em!important;font-size:14px!important;line-height:1.25}
+.ct-vw{display:none}@media(max-width:760px){.ct-vw{display:flex;gap:4px;margin-left:auto}.ct-card .pd-board.pd-vert{flex-direction:column;overflow-x:visible;gap:14px}.ct-card .pd-board.pd-vert .pd-col{flex:none;width:100%;min-width:0}.ct-card .pd-board.pd-vert .pd-colh{clip-path:none;border-radius:8px;padding-right:12px}}
 </style>
 <script>
 (function(){
