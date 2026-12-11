@@ -919,6 +919,8 @@ input,select,textarea,.chatform input,.fbcform input[data-cinput],.composer text
 @media print{body *{visibility:hidden!important}#diagPrintRoot,#diagPrintRoot *{visibility:visible!important}#diagPrintRoot{position:absolute;left:0;top:0;width:100%;padding:16px;color:#111;background:#fff}#diagPrintRoot .qrow{break-inside:avoid;border-bottom:1px solid #ddd;padding:8px 0}#diagPrintRoot h1{font-size:22px}#diagPrintRoot h2{font-size:16px}.no-print{display:none!important}}
 /* Simulador de Prazos: dica por baixo da etiqueta e separador a 4 opções */
 .pz-hint{display:block;font-size:12px;color:var(--muted);margin:-4px 0 8px;line-height:1.35}.pz-hint b{color:#2b2e35;font-weight:600}
+.pz-ex{display:block;font-size:12px;color:#3b3f47;background:#f7f4ee;border-left:3px solid #d9962b;border-radius:6px;padding:6px 10px;margin:0 0 8px;line-height:1.4}
+.pz-warn{color:#8a5a00;font-size:12px;margin-top:4px;line-height:1.35}.pz-warn:empty{display:none}
 .pz-intro{margin:12px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
 .pz-gh{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700;margin:8px 0 14px;padding-top:14px;border-top:1px solid var(--line)}.pz-gh span{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--red)}
 .sg-seg.pz-seg{flex-wrap:wrap}.sg-seg.pz-seg button{flex:1 1 calc(50% - 4px)}
@@ -4852,15 +4854,15 @@ function calc(mode,v,dias){
 const MODES=[['pmr','Recebimento (PMR)'],['pmp','Pagamento (PMP)'],['pme','Stock (PME)'],['ciclo','Ciclo de caixa']];
 const PERIODS=[['30','Mês (30 dias)'],['90','Trimestre (90 dias)'],['365','Ano (365 dias)']];
 const F={
- cli:{l:'Contas a receber*',h:'O que os clientes ainda te devem no fim do período.',w:'No teu registo, as vendas que ainda não foram pagas.'},
- vp:{l:'Vendas a prazo no período*',h:'Só as vendas que o cliente não pagou na hora.',w:'No teu registo de entradas, as vendas feitas para receber mais tarde.',den:1},
+ vp:{l:'Vendas a prazo no período*',h:'O total das vendas em que o cliente não pagou na hora, durante o período (mesmo as que já recebeste depois).',w:'No teu registo de entradas, as vendas feitas para receber mais tarde.',den:1},
+ cli:{l:'Contas a receber*',h:'Só o que ainda falta receber no fim do período: é uma parte das vendas a prazo.',x:'Ex.: vendeste 1.500.000 Kz a prazo no mês e já recebeste 600.000 Kz. Contas a receber = 900.000 Kz.',w:'No teu registo, as vendas que ainda não foram pagas.',pair:'vp'},
  atr:{l:'Valor em atraso dos clientes',h:'Opcional. Do que te devem, o que já passou da data combinada.',w:'Nas vendas a prazo cuja data de pagamento já passou.',opt:1},
- forn:{l:'Contas a pagar*',h:'O que ainda deves aos fornecedores no fim do período.',w:'No teu registo, as compras que ainda não pagaste.'},
- cp:{l:'Compras a prazo no período*',h:'Só as compras que não pagaste na hora.',w:'No teu registo de saídas, as compras feitas para pagar mais tarde.',den:1},
- stk:{l:'Stock médio*',h:'Valor da mercadoria parada, ao preço de custo. Podes usar a média entre o início e o fim do período.',w:'Na contagem de stock que fazes todos os meses.'},
- cmv:{l:'Custo das vendas*',h:'O que pagaste pela mercadoria que vendeste no período.',w:'No preço de compra da mercadoria que vendeste.',den:1}};
-const ORDER={pmr:['cli','vp','atr'],pmp:['forn','cp'],pme:['stk','cmv'],ciclo:['cli','vp','atr','forn','cp','stk','cmv']};
-const GH={cli:['Passo 1 de 3','Recebimento (PMR)'],forn:['Passo 2 de 3','Pagamento (PMP)'],stk:['Passo 3 de 3','Stock (PME)']};
+ cp:{l:'Compras a prazo no período*',h:'O total das compras em que não pagaste na hora, durante o período (mesmo as que já pagaste depois).',w:'No teu registo de saídas, as compras feitas para pagar mais tarde.',den:1},
+ forn:{l:'Contas a pagar*',h:'Só o que ainda falta pagar no fim do período: é uma parte das compras a prazo.',x:'Ex.: compraste 1.000.000 Kz a prazo no mês e já pagaste 600.000 Kz. Contas a pagar = 400.000 Kz.',w:'No teu registo, as compras que ainda não pagaste.',pair:'cp'},
+ cmv:{l:'Custo das vendas*',h:'O que pagaste pela mercadoria que vendeste durante o período: o total do período.',w:'No preço de compra da mercadoria que vendeste.',den:1},
+ stk:{l:'Stock médio*',h:'O valor da mercadoria que está parada, ao preço de custo: o que está na prateleira, não o que vendeste. Podes usar a média entre o início e o fim do período.',x:'Ex.: vendeste mercadoria que te custou 2.000.000 Kz no mês e tens 1.000.000 Kz parados em stock. Stock médio = 1.000.000 Kz.',w:'Na contagem de stock que fazes todos os meses.',pair:'cmv'}};
+const ORDER={pmr:['vp','cli','atr'],pmp:['cp','forn'],pme:['cmv','stk'],ciclo:['vp','cli','atr','cp','forn','cmv','stk']};
+const GH={vp:['Passo 1 de 3','Recebimento (PMR)'],cp:['Passo 2 de 3','Pagamento (PMP)'],cmv:['Passo 3 de 3','Stock (PME)']};
 const DEF=()=>({mode:'pmr',dias:'30',v:{cli:'',vp:'',atr:'',stk:'',cmv:'',forn:'',cp:''},alav:['5','5','5']});
 let S=DEF(),RES=null,BUSY=false,TOUCHED={},LS_USER=null,TAB='sim',FICHAS=[],FDB=true;
 const LS_FICHAS='av_pz_fichas_v1';
@@ -4887,7 +4889,7 @@ function simHTML(){return '<div class="sg" id="pzSg"><div class="sg-l" id="pzFor
 function drawSim(){const f=g('pzForm');if(!f)return;f.innerHTML=formHTML();renderSide();sync()}
 function money(k){return '<div class="sg-in"><input id="pz_'+k+'" data-pz-f="'+k+'" data-pz-money inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(S.v[k])+'"><span>KZ</span></div>'}
 function fieldHTML(k){const hd=(S.mode==='ciclo'&&GH[k])?'<div class="pz-gh"><span>'+GH[k][0]+'</span>'+GH[k][1]+'</div>':'';
- return '<div class="sg-step" data-step="'+k+'">'+hd+'<label class="sg-lbl" for="pz_'+k+'">'+F[k].l+'</label><span class="pz-hint">'+F[k].h+(F[k].w?' <b>Onde encontro:</b> '+F[k].w:'')+'</span>'+money(k)+'<div class="sg-err" data-err="'+k+'"></div></div>'}
+ return '<div class="sg-step" data-step="'+k+'">'+hd+'<label class="sg-lbl" for="pz_'+k+'">'+F[k].l+'</label><span class="pz-hint">'+F[k].h+(F[k].w?' <b>Onde encontro:</b> '+F[k].w:'')+'</span>'+(F[k].x?'<span class="pz-ex">'+F[k].x+'</span>':'')+money(k)+'<div class="sg-err" data-err="'+k+'"></div>'+(F[k].pair?'<div class="pz-warn" data-warn="'+k+'"></div>':'')+'</div>'}
 function formHTML(){
  let h='<label class="sg-lbl">Escolhe o que queres calcular*</label><div class="sg-seg pz-seg" role="tablist">'+MODES.map(m=>'<button type="button" role="tab" data-pz-mode="'+m[0]+'" aria-selected="'+(S.mode===m[0])+'" class="'+(S.mode===m[0]?'on':'')+'">'+m[1]+'</button>').join('')+'</div>';
  if(!S.mode)return h+'<div class="sg-wait">'+ICON_UP+'<p>Escolhe uma opção acima</p></div>';
@@ -4908,6 +4910,8 @@ function errs(){const e={};if(!S.mode)return e;for(const k of ORDER[S.mode]){con
 function sync(){const f=g('pzForm');if(!f||!S.mode)return;const v=steps(),e=errs();
  f.querySelectorAll('[data-step]').forEach(s=>s.classList.toggle('hidden',!v[s.dataset.step]));
  f.querySelectorAll('[data-err]').forEach(x=>{const k=x.dataset.err;x.textContent=(e[k]&&v[k]&&(TOUCHED[k]||String(S.v[k]||'').trim()!==''))?e[k]:''});
+ f.querySelectorAll('[data-warn]').forEach(x=>{const k=x.dataset.warn,p=F[k].pair,a=num(S.v[k]),c=num(S.v[p]);
+  x.textContent=(v[k]&&!bad(k)&&!bad(p)&&a>0&&a===c)?'Os dois valores são iguais. '+F[k].l.replace('*','')+' é só o que ainda falta, por isso costuma ser menor do que '+F[p].l.replace('*','').toLowerCase()+'. Confirma se é mesmo assim.':''});
  const go=f.querySelector('[data-pz-go]');if(go)go.classList.toggle('off',Object.keys(e).length>0)}
 
 /* ---------- Painel da direita: informação geral → resultado ---------- */
