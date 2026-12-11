@@ -918,8 +918,10 @@ input,select,textarea,.chatform input,.fbcform input[data-cinput],.composer text
 @media(max-width:760px) and (max-height:520px){.msgbody{height:calc(100dvh - 90px)}}
 @media print{body *{visibility:hidden!important}#diagPrintRoot,#diagPrintRoot *{visibility:visible!important}#diagPrintRoot{position:absolute;left:0;top:0;width:100%;padding:16px;color:#111;background:#fff}#diagPrintRoot .qrow{break-inside:avoid;border-bottom:1px solid #ddd;padding:8px 0}#diagPrintRoot h1{font-size:22px}#diagPrintRoot h2{font-size:16px}.no-print{display:none!important}}
 /* Simulador de Prazos: dica por baixo da etiqueta e separador a 4 opções */
-.pz-hint{display:block;font-size:12px;color:var(--muted);margin:-4px 0 8px;line-height:1.35}
-.sg-seg.pz-seg{flex-wrap:wrap}.sg-seg.pz-seg button{flex:1 1 calc(25% - 4px)}
+.pz-hint{display:block;font-size:12px;color:var(--muted);margin:-4px 0 8px;line-height:1.35}.pz-hint b{color:#2b2e35;font-weight:600}
+.pz-intro{margin:12px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
+.pz-gh{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700;margin:8px 0 14px;padding-top:14px;border-top:1px solid var(--line)}.pz-gh span{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--red)}
+.sg-seg.pz-seg{flex-wrap:wrap}.sg-seg.pz-seg button{flex:1 1 calc(50% - 4px)}
 @media(max-width:560px){.sg-seg.pz-seg button{flex-basis:calc(50% - 4px)}}
 /* ===== Simuladores guiados: formulário por passos à esquerda, informação e resultado à direita ===== */
 .sg{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);background:#fff;border:1px solid var(--line);border-radius:var(--r-lg,22px);box-shadow:var(--sh1,0 8px 22px #1018280d);overflow:hidden;margin-bottom:20px}
@@ -4840,30 +4842,32 @@ const dd=v=>(v==null||!isFinite(v))?'—':d1(v)+(Math.abs(Math.round(v*10)/10)==
 /* ---------- Cálculo (funções puras) ---------- */
 const prazo=(saldo,fluxo,dias)=>(fluxo>0&&saldo>=0&&dias>0)?saldo/fluxo*dias:null;
 function calc(mode,v,dias){
- const n={cli:num(v.cli),vp:num(v.vp),stk:num(v.stk),cmv:num(v.cmv),forn:num(v.forn),cp:num(v.cp)};
+ const n={cli:num(v.cli),vp:num(v.vp),atr:n0(v.atr),stk:num(v.stk),cmv:num(v.cmv),forn:num(v.forn),cp:num(v.cp)};
  const pmr=prazo(n.cli,n.vp,dias),pme=prazo(n.stk,n.cmv,dias),pmp=prazo(n.forn,n.cp,dias);
  const r={mode,dias,n,pmr,pme,pmp};
  if(mode==='ciclo'&&pmr!=null&&pme!=null&&pmp!=null){r.oper=pmr+pme;r.ciclo=r.oper-pmp;r.preso=n.cli+n.stk-n.forn}
  return r}
 
 /* ---------- Estado ---------- */
-const MODES=[['pmr','Recebimento'],['pme','Stock'],['pmp','Pagamento'],['ciclo','Ciclo de caixa']];
+const MODES=[['pmr','Recebimento (PMR)'],['pmp','Pagamento (PMP)'],['pme','Stock (PME)'],['ciclo','Ciclo de caixa']];
 const PERIODS=[['30','Mês (30 dias)'],['90','Trimestre (90 dias)'],['365','Ano (365 dias)']];
 const F={
- cli:{l:'Clientes a dever*',h:'O que os clientes ainda lhe devem no fim do período.'},
- vp:{l:'Vendas a prazo no período*',h:'Só as vendas que o cliente não pagou na hora.',den:1},
- stk:{l:'Stock médio*',h:'Valor da mercadoria parada, ao preço de custo. Pode usar a média entre o início e o fim do período.'},
- cmv:{l:'Custo das mercadorias vendidas*',h:'O que pagou pela mercadoria que vendeu no período.',den:1},
- forn:{l:'Fornecedores a pagar*',h:'O que ainda deve aos fornecedores no fim do período.'},
- cp:{l:'Compras a prazo no período*',h:'Só as compras que não pagou na hora.',den:1}};
-const ORDER={pmr:['cli','vp'],pme:['stk','cmv'],pmp:['forn','cp'],ciclo:['cli','vp','stk','cmv','forn','cp']};
-const DEF=()=>({mode:'',dias:'30',v:{cli:'',vp:'',stk:'',cmv:'',forn:'',cp:''},alav:['5','5','5']});
-let S=DEF(),RES=null,BUSY=false,LS_USER=null,TAB='sim',FICHAS=[],FDB=true;
+ cli:{l:'Contas a receber*',h:'O que os clientes ainda te devem no fim do período.',w:'No teu registo, as vendas que ainda não foram pagas.'},
+ vp:{l:'Vendas a prazo no período*',h:'Só as vendas que o cliente não pagou na hora.',w:'No teu registo de entradas, as vendas feitas para receber mais tarde.',den:1},
+ atr:{l:'Valor em atraso dos clientes',h:'Opcional. Do que te devem, o que já passou da data combinada.',w:'Nas vendas a prazo cuja data de pagamento já passou.',opt:1},
+ forn:{l:'Contas a pagar*',h:'O que ainda deves aos fornecedores no fim do período.',w:'No teu registo, as compras que ainda não pagaste.'},
+ cp:{l:'Compras a prazo no período*',h:'Só as compras que não pagaste na hora.',w:'No teu registo de saídas, as compras feitas para pagar mais tarde.',den:1},
+ stk:{l:'Stock médio*',h:'Valor da mercadoria parada, ao preço de custo. Podes usar a média entre o início e o fim do período.',w:'Na contagem de stock que fazes todos os meses.'},
+ cmv:{l:'Custo das vendas*',h:'O que pagaste pela mercadoria que vendeste no período.',w:'No preço de compra da mercadoria que vendeste.',den:1}};
+const ORDER={pmr:['cli','vp','atr'],pmp:['forn','cp'],pme:['stk','cmv'],ciclo:['cli','vp','atr','forn','cp','stk','cmv']};
+const GH={cli:['Passo 1 de 3','Recebimento (PMR)'],forn:['Passo 2 de 3','Pagamento (PMP)'],stk:['Passo 3 de 3','Stock (PME)']};
+const DEF=()=>({mode:'pmr',dias:'30',v:{cli:'',vp:'',atr:'',stk:'',cmv:'',forn:'',cp:''},alav:['5','5','5']});
+let S=DEF(),RES=null,BUSY=false,TOUCHED={},LS_USER=null,TAB='sim',FICHAS=[],FDB=true;
 const LS_FICHAS='av_pz_fichas_v1';
 const lsf=()=>LS_FICHAS+'_'+((typeof USER!=='undefined'&&USER&&USER.id)||'anon');
 function lsLoad(){S=DEF();RES=null;try{const x=JSON.parse(localStorage.getItem(lsk())||'null');
  if(x&&typeof x==='object'){const d=DEF();
-  S.mode=MODES.some(m=>m[0]===x.mode)?x.mode:'';
+  S.mode=MODES.some(m=>m[0]===x.mode)?x.mode:'pmr';
   S.dias=PERIODS.some(p=>p[0]===x.dias)?x.dias:d.dias;
   if(x.v&&typeof x.v==='object')Object.keys(d.v).forEach(k=>{if(typeof x.v[k]==='string')S.v[k]=x.v[k]});
   if(Array.isArray(x.alav)&&x.alav.length===3&&x.alav.every(a=>typeof a==='string'))S.alav=x.alav}}catch(e){}}
@@ -4879,87 +4883,91 @@ function shell(){lsEnsure();root().innerHTML='<div class="mk-tabs"><button type=
 function draw(){lsEnsure();root().querySelectorAll('[data-pz-tab]').forEach(b=>b.classList.toggle('active',b.dataset.pzTab===TAB));const p=g('pzPanel');if(!p)return;
  if(TAB==='sim'){p.innerHTML=simHTML();drawSim()}else{p.innerHTML=fichasHTML();fichasLoad()}}
 function simHTML(){return '<div class="sg" id="pzSg"><div class="sg-l" id="pzForm"></div><div class="sg-r" id="pzSide"></div></div><div id="pzExtra"></div>'+
- '<h2 class="sg-h2">Recebimento, stock ou pagamento?</h2><div class="sg-cards"><div class="sg-c"><h4>Recebimento</h4><p>Dias até o cliente pagar. Quanto mais curto, mais depressa o dinheiro entra.</p></div><div class="sg-c"><h4>Stock</h4><p>Dias que a mercadoria fica parada até ser vendida. Stock parado é dinheiro parado.</p></div><div class="sg-c"><h4>Pagamento</h4><p>Dias até pagar ao fornecedor. Um prazo maior, combinado, dá folga ao caixa.</p></div></div>'}
+ '<h2 class="sg-h2">Recebimento, pagamento ou stock?</h2><div class="sg-cards"><div class="sg-c"><h4>Recebimento (PMR)</h4><p>Dias até o cliente te pagar. Quanto mais curto, mais depressa o dinheiro entra.</p></div><div class="sg-c"><h4>Pagamento (PMP)</h4><p>Dias até pagares ao fornecedor. Um prazo maior, combinado, dá folga ao caixa.</p></div><div class="sg-c"><h4>Stock (PME)</h4><p>Dias que a mercadoria fica parada até ser vendida. Stock parado é dinheiro parado.</p></div></div>'}
 function drawSim(){const f=g('pzForm');if(!f)return;f.innerHTML=formHTML();renderSide();sync()}
 function money(k){return '<div class="sg-in"><input id="pz_'+k+'" data-pz-f="'+k+'" data-pz-money inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(S.v[k])+'"><span>KZ</span></div>'}
+function fieldHTML(k){const hd=(S.mode==='ciclo'&&GH[k])?'<div class="pz-gh"><span>'+GH[k][0]+'</span>'+GH[k][1]+'</div>':'';
+ return '<div class="sg-step" data-step="'+k+'">'+hd+'<label class="sg-lbl" for="pz_'+k+'">'+F[k].l+'</label><span class="pz-hint">'+F[k].h+(F[k].w?' <b>Onde encontro:</b> '+F[k].w:'')+'</span>'+money(k)+'<div class="sg-err" data-err="'+k+'"></div></div>'}
 function formHTML(){
- let h='<label class="sg-lbl">Seleccione o que quer calcular*</label><div class="sg-seg pz-seg" role="tablist">'+MODES.map(m=>'<button type="button" role="tab" data-pz-mode="'+m[0]+'" aria-selected="'+(S.mode===m[0])+'" class="'+(S.mode===m[0]?'on':'')+'">'+m[1]+'</button>').join('')+'</div>';
- if(!S.mode)return h+'<div class="sg-wait">'+ICON_UP+'<p>Aguardamos a sua escolha</p></div>';
- h+='<div class="sg-step" data-step="dias"><label class="sg-lbl" for="pz_dias">Período analisado*</label><select class="sg-sel" id="pz_dias" data-pz-dias>'+PERIODS.map(p=>'<option value="'+p[0]+'"'+(S.dias===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')+'</select></div>';
- ORDER[S.mode].forEach(k=>{h+='<div class="sg-step" data-step="'+k+'"><label class="sg-lbl" for="pz_'+k+'">'+F[k].l+'</label><span class="pz-hint">'+F[k].h+'</span>'+money(k)+'<div class="sg-err" data-err="'+k+'"></div></div>'});
+ let h='<label class="sg-lbl">Escolhe o que queres calcular*</label><div class="sg-seg pz-seg" role="tablist">'+MODES.map(m=>'<button type="button" role="tab" data-pz-mode="'+m[0]+'" aria-selected="'+(S.mode===m[0])+'" class="'+(S.mode===m[0]?'on':'')+'">'+m[1]+'</button>').join('')+'</div>';
+ if(!S.mode)return h+'<div class="sg-wait">'+ICON_UP+'<p>Escolhe uma opção acima</p></div>';
+ if(S.mode==='ciclo')h+='<p class="pz-intro">Fazemos em 3 passos: recebimento (PMR), pagamento (PMP) e stock (PME). No fim, juntamos os três no ciclo de caixa.</p>';
+ h+='<div class="sg-step" data-step="dias"><label class="sg-lbl" for="pz_dias">Período analisado*</label><span class="pz-hint">Todos os valores que escreveres abaixo têm de ser deste período.</span><select class="sg-sel" id="pz_dias" data-pz-dias>'+PERIODS.map(p=>'<option value="'+p[0]+'"'+(S.dias===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')+'</select></div>';
+ ORDER[S.mode].forEach(k=>{h+=fieldHTML(k)});
  return h+'<button type="button" class="sg-go" data-pz-go>Simular</button><div id="pzDetail"></div>'}
 
 /* o que se mostra, e o que está errado, depende só do estado: cada campo aparece quando o anterior está certo */
-function bad(k){const v=num(S.v[k]);
- if(!isFinite(v))return F[k].den?'Adicione um valor superior a 0':'Indique o valor (pode ser 0)';
+function bad(k){const raw=String(S.v[k]==null?'':S.v[k]).trim(),v=num(S.v[k]);
+ if(F[k].opt){if(!raw)return '';if(!isFinite(v))return 'Escreve um número (pode ser 0)';if(v<0)return 'O valor não pode ser negativo';if(v>n0(S.v.cli))return 'O valor em atraso não pode ser maior do que as contas a receber';return ''}
+ if(!isFinite(v))return F[k].den?'Escreve um valor superior a 0':'Escreve o valor (pode ser 0)';
  if(v<0)return 'O valor não pode ser negativo';
- if(F[k].den&&!(v>0))return 'Adicione um valor superior a 0';
+ if(F[k].den&&!(v>0))return 'Escreve um valor superior a 0';
  return ''}
 function steps(){const v={dias:true};if(!S.mode)return v;let ok=true;ORDER[S.mode].forEach(k=>{v[k]=ok;if(ok&&bad(k))ok=false});return v}
 function errs(){const e={};if(!S.mode)return e;for(const k of ORDER[S.mode]){const m=bad(k);if(m){e[k]=m;break}}return e}
 function sync(){const f=g('pzForm');if(!f||!S.mode)return;const v=steps(),e=errs();
  f.querySelectorAll('[data-step]').forEach(s=>s.classList.toggle('hidden',!v[s.dataset.step]));
- f.querySelectorAll('[data-err]').forEach(x=>{const k=x.dataset.err;x.textContent=(e[k]&&v[k])?e[k]:''});
+ f.querySelectorAll('[data-err]').forEach(x=>{const k=x.dataset.err;x.textContent=(e[k]&&v[k]&&(TOUCHED[k]||String(S.v[k]||'').trim()!==''))?e[k]:''});
  const go=f.querySelector('[data-pz-go]');if(go)go.classList.toggle('off',Object.keys(e).length>0)}
 
 /* ---------- Painel da direita: informação geral → resultado ---------- */
-const MESMO='<p>Use o mesmo critério nos dois valores (ambos com IVA ou ambos sem).</p>';
+const MESMO='<p>Usa o mesmo critério nos dois valores (ambos com IVA ou ambos sem).</p>';
 const INFO={
- '':'<p>O <strong>prazo médio de recebimento</strong> diz quantos dias os clientes demoram a pagar. O <strong>de stock</strong>, quantos dias a mercadoria fica parada. O <strong>de pagamento</strong>, quantos dias demora a pagar aos fornecedores.</p><p>Escolha à esquerda o que quer calcular.</p>',
- pmr:'<h3>Prazo médio de recebimento</h3><p>Quantos dias os <strong>clientes</strong> demoram, em média, a pagar-lhe.</p><p class="sg-f">Prazo = clientes ÷ vendas a prazo × dias</p><p class="sg-eg">Clientes a dever 900.000 Kz e vendas a prazo do mês de 1.500.000 Kz: 900.000 ÷ 1.500.000 × 30 = 18 dias.</p>'+MESMO,
- pme:'<h3>Prazo médio de stock</h3><p>Quantos dias a <strong>mercadoria</strong> fica parada, em média, até ser vendida.</p><p class="sg-f">Prazo = stock médio ÷ custo das mercadorias vendidas × dias</p><p class="sg-eg">Stock médio de 1.000.000 Kz e custo das vendas do mês de 2.000.000 Kz: 1.000.000 ÷ 2.000.000 × 30 = 15 dias.</p>',
- pmp:'<h3>Prazo médio de pagamento</h3><p>Quantos dias demora, em média, a pagar aos seus <strong>fornecedores</strong>.</p><p class="sg-f">Prazo = fornecedores ÷ compras a prazo × dias</p><p class="sg-eg">Fornecedores a pagar 400.000 Kz e compras a prazo do mês de 1.000.000 Kz: 400.000 ÷ 1.000.000 × 30 = 12 dias.</p>'+MESMO,
- ciclo:'<h3>Ciclo de caixa</h3><p>Quantos dias o seu dinheiro fica <strong>preso</strong> entre pagar ao fornecedor e receber do cliente.</p><p class="sg-f">Ciclo = recebimento + stock − pagamento</p><p class="sg-eg">Recebimento de 18 dias, stock de 15 dias e pagamento de 12 dias: 18 + 15 − 12 = 21 dias.</p>'+MESMO};
+ '':'<p>Escolhe à esquerda o que queres calcular.</p>',
+ pmr:'<h3>Prazo médio de recebimento (PMR)</h3><p>Quantos dias os <strong>clientes</strong> demoram, em média, a pagar-te.</p><p class="sg-f">PMR = contas a receber ÷ vendas a prazo × dias do período</p><p class="sg-eg">Contas a receber de 900.000 Kz e vendas a prazo do mês de 1.500.000 Kz: 900.000 ÷ 1.500.000 × 30 = 18 dias.</p>'+MESMO,
+ pmp:'<h3>Prazo médio de pagamento (PMP)</h3><p>Quantos dias demoras, em média, a pagar aos teus <strong>fornecedores</strong>.</p><p class="sg-f">PMP = contas a pagar ÷ compras a prazo × dias do período</p><p class="sg-eg">Contas a pagar de 400.000 Kz e compras a prazo do mês de 1.000.000 Kz: 400.000 ÷ 1.000.000 × 30 = 12 dias.</p>'+MESMO,
+ pme:'<h3>Prazo médio de stock (PME)</h3><p>Quantos dias a <strong>mercadoria</strong> fica parada, em média, até ser vendida.</p><p class="sg-f">PME = stock médio ÷ custo das vendas × dias do período</p><p class="sg-eg">Stock médio de 1.000.000 Kz e custo das vendas do mês de 2.000.000 Kz: 1.000.000 ÷ 2.000.000 × 30 = 15 dias.</p>',
+ ciclo:'<h3>Ciclo de caixa</h3><p>Quantos dias o teu dinheiro fica <strong>parado</strong> entre pagares ao fornecedor e receberes do cliente.</p><p class="sg-f">Ciclo de caixa = PME + PMR − PMP</p><p class="sg-eg">PME de 15 dias, PMR de 18 dias e PMP de 12 dias: 15 + 18 − 12 = 21 dias.</p>'+MESMO};
 function renderSide(){const s=g('pzSide');if(!s)return;
  s.innerHTML=RES?resultHTML():'<h2 class="sg-h">Informação Geral</h2>'+INFO[S.mode||''];
  const d=g('pzDetail');if(d)d.innerHTML=RES?detailHTML():'';
- const x=g('pzExtra');if(x){const c=RES&&RES.mode==='ciclo';x.innerHTML=c?'<details class="card mk-det" open><summary>E se melhorar os prazos?</summary><div id="pzEqOut"></div></details>':'';if(c)eqOut()}}
-const over=(p,d)=>p>d?' Atenção: é mais do que o período escolhido. Confirme se os dois valores são do mesmo período.':'';
-function resultHTML(){const R=RES,n=R.n;let k,big,rows,note='';
- if(R.mode==='pmr'){const vd=n.vp/R.dias;k='Prazo médio de recebimento';big=dd(R.pmr);
-  rows=[['Clientes a dever',kz2(n.cli)],['Vendas a prazo no período',kz2(n.vp)],['Vendas a prazo por dia',kz2(vd)]];
-  note='Em média, os clientes demoram '+dd(R.pmr)+' a pagar. Cada dia que ganhar a receber mais cedo põe '+kz2(vd)+' no seu caixa.'+over(R.pmr,R.dias)}
- else if(R.mode==='pme'){const cd=n.cmv/R.dias;k='Prazo médio de stock';big=dd(R.pme);
+ const x=g('pzExtra');if(x){const c=RES&&RES.mode==='ciclo';x.innerHTML=c?'<details class="card mk-det" open><summary>E se melhorares os prazos?</summary><div id="pzEqOut"></div></details>':'';if(c)eqOut()}}
+const over=(p,d)=>p>d?' Atenção: é mais do que o período escolhido. Confirma se os valores são do mesmo período.':'';
+function resultHTML(){const R=RES,n=R.n;let k,big,rows,note='';const atr=n.atr>0?[['Valor em atraso dos clientes',kz2(n.atr)]]:[];
+ if(R.mode==='pmr'){const vd=n.vp/R.dias;k='Prazo médio de recebimento (PMR)';big=dd(R.pmr);
+  rows=[['Contas a receber',kz2(n.cli)],['Vendas a prazo no período',kz2(n.vp)],['Vendas a prazo por dia',kz2(vd)]].concat(atr);
+  note='Em média, os clientes demoram '+dd(R.pmr)+' a pagar-te. Cada dia que ganhares a receber mais cedo põe '+kz2(vd)+' no teu caixa.'+over(R.pmr,R.dias)}
+ else if(R.mode==='pme'){const cd=n.cmv/R.dias;k='Prazo médio de stock (PME)';big=dd(R.pme);
   rows=[['Stock médio',kz2(n.stk)],['Custo das vendas no período',kz2(n.cmv)],['Rotação do stock (no período)',n.stk>0?d1(n.cmv/n.stk)+' vezes':'—']];
   note='Em média, a mercadoria fica '+dd(R.pme)+' em stock antes de ser vendida. Cada dia a menos liberta '+kz2(cd)+' do stock.'+over(R.pme,R.dias)}
- else if(R.mode==='pmp'){const pd=n.cp/R.dias;k='Prazo médio de pagamento';big=dd(R.pmp);
-  rows=[['Fornecedores a pagar',kz2(n.forn)],['Compras a prazo no período',kz2(n.cp)],['Compras a prazo por dia',kz2(pd)]];
-  note='Em média, paga aos fornecedores ao fim de '+dd(R.pmp)+'. Cada dia a mais de prazo combinado mantém '+kz2(pd)+' no seu caixa.'+over(R.pmp,R.dias)}
+ else if(R.mode==='pmp'){const pd=n.cp/R.dias;k='Prazo médio de pagamento (PMP)';big=dd(R.pmp);
+  rows=[['Contas a pagar',kz2(n.forn)],['Compras a prazo no período',kz2(n.cp)],['Compras a prazo por dia',kz2(pd)]];
+  note='Em média, pagas aos fornecedores ao fim de '+dd(R.pmp)+'. Cada dia a mais de prazo combinado mantém '+kz2(pd)+' no teu caixa.'+over(R.pmp,R.dias)}
  else{k='Ciclo de caixa';big=dd(R.ciclo);
-  rows=[['Prazo médio de recebimento',dd(R.pmr)],['Prazo médio de stock',dd(R.pme)],['Prazo médio de pagamento',dd(R.pmp)],['Dinheiro preso no ciclo',kz2(R.preso)]];
-  note=R.ciclo>0.05?'O seu dinheiro fica '+dd(R.ciclo)+' preso entre pagar a mercadoria e receber do cliente. É esse o tempo que o caixa tem de aguentar.':
-   R.ciclo<-0.05?'Ciclo negativo: recebe antes de pagar aos fornecedores. São eles que financiam o seu negócio.':'Recebe e paga praticamente ao mesmo tempo: o caixa não fica a financiar o negócio.'}
+  rows=[['Prazo médio de recebimento (PMR)',dd(R.pmr)],['Prazo médio de pagamento (PMP)',dd(R.pmp)],['Prazo médio de stock (PME)',dd(R.pme)],['Dinheiro parado no ciclo',kz2(R.preso)]].concat(atr);
+  note=R.ciclo>0.05?'O teu dinheiro fica '+dd(R.ciclo)+' parado entre pagares a mercadoria e receberes do cliente. É esse o tempo que o teu caixa tem de aguentar.':
+   R.ciclo<-0.05?'Ciclo negativo: recebes antes de pagar aos fornecedores. São eles que financiam o teu negócio.':'Recebes e pagas praticamente ao mesmo tempo: o caixa não fica a financiar o negócio.'}
  return '<div class="sg-res"><div class="sg-ico">'+ICON_CLOCK+'</div><div class="sg-k">'+k+'</div><div class="sg-big">'+big+'</div><div class="sg-rows">'+rows.map(r=>'<div><span>'+r[0]+'</span><strong>'+r[1]+'</strong></div>').join('')+'</div>'+(note?'<p class="sg-note">'+note+'</p>':'')+
  '<div class="sg-acts sg-acts2"><button type="button" class="sg-b2" data-pz-clear>Limpar</button><button type="button" class="sg-ib" data-pz-save aria-label="Guardar ficha" title="Guardar ficha">'+ICON_SAVE+'</button></div></div>'}
 function detailHTML(){const R=RES,n=R.n,ro=(l,v)=>'<div class="sg-ro"><label>'+l+'</label><div>'+v+'</div></div>';let h='<h3 class="sg-h3">Passo a passo</h3>';
- if(R.mode==='pmr')h+=ro('Vendas a prazo por dia (vendas ÷ dias)',kz2(n.vp/R.dias))+ro('Prazo (clientes ÷ vendas por dia)',dd(R.pmr));
- else if(R.mode==='pme')h+=ro('Custo das vendas por dia (custo ÷ dias)',kz2(n.cmv/R.dias))+ro('Prazo (stock ÷ custo por dia)',dd(R.pme));
- else if(R.mode==='pmp')h+=ro('Compras a prazo por dia (compras ÷ dias)',kz2(n.cp/R.dias))+ro('Prazo (fornecedores ÷ compras por dia)',dd(R.pmp));
- else h+=ro('Prazo médio de recebimento',dd(R.pmr))+ro('+ Prazo médio de stock',dd(R.pme))+ro('Ciclo operacional (recebimento + stock)',dd(R.oper))+ro('− Prazo médio de pagamento',dd(R.pmp))+ro('Ciclo de caixa (operacional − pagamento)',dd(R.ciclo))+ro('Dinheiro preso (clientes + stock − fornecedores)',kz2(R.preso));
+ if(R.mode==='pmr')h+=ro('Vendas a prazo por dia (vendas a prazo ÷ dias)',kz2(n.vp/R.dias))+ro('PMR (contas a receber ÷ vendas a prazo por dia)',dd(R.pmr));
+ else if(R.mode==='pme')h+=ro('Custo das vendas por dia (custo das vendas ÷ dias)',kz2(n.cmv/R.dias))+ro('PME (stock médio ÷ custo das vendas por dia)',dd(R.pme));
+ else if(R.mode==='pmp')h+=ro('Compras a prazo por dia (compras a prazo ÷ dias)',kz2(n.cp/R.dias))+ro('PMP (contas a pagar ÷ compras a prazo por dia)',dd(R.pmp));
+ else h+=ro('Prazo médio de recebimento (PMR)',dd(R.pmr))+ro('Prazo médio de pagamento (PMP)',dd(R.pmp))+ro('Prazo médio de stock (PME)',dd(R.pme))+ro('Ciclo de caixa (PME + PMR − PMP)',dd(R.ciclo))+ro('Dinheiro parado (contas a receber + stock − contas a pagar)',kz2(R.preso));
  return h}
 function compute(){return calc(S.mode,S.v,Number(S.dias))}
 function simulate(){if(BUSY)return;
- if(Object.keys(errs()).length){const x=g('pzForm').querySelector('.sg-err:not(:empty)');toast('Complete os campos assinalados.');if(x&&x.scrollIntoView)x.scrollIntoView({block:'center',behavior:'smooth'});return}
+ if(Object.keys(errs()).length){Object.keys(errs()).forEach(k=>{TOUCHED[k]=1});sync();const x=g('pzForm').querySelector('.sg-err:not(:empty)');toast('Completa os campos assinalados.');if(x&&x.scrollIntoView)x.scrollIntoView({block:'center',behavior:'smooth'});return}
  BUSY=true;g('pzSg').insertAdjacentHTML('beforeend','<div class="sg-load" id="pzLoad" role="status" aria-label="A calcular"><div><i></i></div></div>');
  setTimeout(()=>{BUSY=false;const l=g('pzLoad');if(l)l.remove();RES=compute();renderSide();
   if(window.innerWidth<=900){const s=g('pzSide');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start',behavior:'smooth'})}},450)}
-function setMode(m){if(S.mode===m)return;S.mode=m;RES=null;save();drawSim()}
-function clearAll(){const m=S.mode,a=DEF();S.dias=a.dias;S.v=a.v;S.alav=a.alav;S.mode=m;RES=null;save();drawSim()}
+function setMode(m){if(S.mode===m)return;S.mode=m;RES=null;TOUCHED={};save();drawSim()}
+function clearAll(){const m=S.mode,a=DEF();TOUCHED={};S.dias=a.dias;S.v=a.v;S.alav=a.alav;S.mode=m;RES=null;save();drawSim()}
 
 /* ---------- E se melhorar os prazos? (aparece depois de simular o ciclo de caixa) ---------- */
 function eqOut(){const o=g('pzEqOut');if(!o||!RES||RES.mode!=='ciclo')return;
  const R=RES,n=R.n,a=S.alav.map(x=>Math.max(0,n0(x))),
-  rows=[['Receber mais cedo',n.vp/R.dias],['Vender o stock mais depressa',n.cmv/R.dias],['Pagar mais tarde',n.cp/R.dias]],
+  rows=[['Receber mais cedo (PMR)',n.vp/R.dias],['Pagar mais tarde (PMP)',n.cp/R.dias],['Vender o stock mais depressa (PME)',n.cmv/R.dias]],
   lib=rows.map((r,i)=>a[i]*r[1]),tot=lib.reduce((x,y)=>x+y,0),dias=a[0]+a[1]+a[2];
  o.innerHTML='<div class="mk-res"><div><span>Ciclo de caixa actual</span><strong>'+dd(R.ciclo)+'</strong></div><div><span>Ciclo de caixa novo</span><strong>'+dd(R.ciclo-dias)+'</strong></div><div><span>Dias ganhos</span><strong>'+dd(dias)+'</strong></div><div><span>Dinheiro libertado</span><strong>'+kz0(tot)+'</strong></div></div>'+
- '<div class="mk-scroll"><table class="mk-tbl mk-sc"><thead><tr><th>O que faz</th><th>Dias</th><th>Dinheiro libertado</th></tr></thead><tbody>'+
+ '<div class="mk-scroll"><table class="mk-tbl mk-sc"><thead><tr><th>O que fazes</th><th>Dias</th><th>Dinheiro libertado</th></tr></thead><tbody>'+
  rows.map((r,i)=>'<tr><td>'+r[0]+'</td><td><div class="mk-in mk-sm"><input data-pz-a="'+i+'" inputmode="decimal" value="'+esc(S.alav[i])+'" aria-label="Dias: '+r[0]+'"><span>dias</span></div></td><td>'+kz0(lib[i])+'</td></tr>').join('')+'</tbody></table></div>'+
- '<div class="mk-note">Não precisa de vender mais: ajustar os prazos em poucos dias já liberta dinheiro no caixa.</div>'}
+ '<div class="mk-note">Não precisas de vender mais: ajustar os prazos em poucos dias já liberta dinheiro no caixa.</div>'}
 
 /* ---------- Fichas guardadas (tabela av_sim_prazos; se não existir, ficam só neste dispositivo) ---------- */
 const MAIN={pmr:'pmr',pme:'pme',pmp:'pmp',ciclo:'ciclo'},modeLbl=m=>(MODES.find(x=>x[0]===m)||['',m])[1],perLbl=d=>(PERIODS.find(x=>x[0]===String(d))||['',d+' dias'])[1].replace(/ \(.*\)/,'');
 const fdate=f=>String(f.created_at||'').slice(0,10);
-function fSum(d){const r=calc(d.m,d.v,Number(d.d));if(d.m==='ciclo')return 'Recebimento '+dd(r.pmr)+' · stock '+dd(r.pme)+' · pagamento '+dd(r.pmp)+' · ciclo '+dd(r.ciclo);return dd(r[MAIN[d.m]])+' · '+perLbl(d.d)}
+function fSum(d){const r=calc(d.m,d.v,Number(d.d));if(d.m==='ciclo')return 'PMR '+dd(r.pmr)+' · PMP '+dd(r.pmp)+' · PME '+dd(r.pme)+' · ciclo de caixa '+dd(r.ciclo);return dd(r[MAIN[d.m]])+' · '+perLbl(d.d)}
 function fichasHTML(){return '<div class="card"><div class="cardhead"><h2>Fichas guardadas</h2><button type="button" class="btn secondary small" data-pz-tab="sim">← Voltar</button></div><div id="pzFichas"><div class="empty">A carregar…</div></div></div>'}
 function lsFichas(){try{const x=JSON.parse(localStorage.getItem(lsf())||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}}
 async function fichasLoad(){
@@ -4967,11 +4975,11 @@ async function fichasLoad(){
  catch(e){FDB=false;FICHAS=lsFichas()}
  if(TAB==='fichas')fichasDraw()}
 function fichasDraw(){const b=g('pzFichas');if(!b)return;
- if(!FICHAS.length){b.innerHTML='<div class="empty">Ainda não guardou nenhuma ficha. Faça um cálculo e carregue no ícone de guardar.</div>';return}
+ if(!FICHAS.length){b.innerHTML='<div class="empty">Ainda não guardaste nenhuma ficha. Faz um cálculo e carrega no ícone de guardar.</div>';return}
  b.innerHTML=(FDB?'':'<p class="muted smalltext">As fichas estão guardadas só neste dispositivo.</p>')+'<div class="mk-flist">'+FICHAS.map(f=>
   '<div class="mk-fi"><div><strong>'+esc(f.name)+'</strong><div class="muted smalltext">'+esc(fSum(f.data))+' · '+esc(fmt(fdate(f)))+'</div></div><div class="mk-fa"><button type="button" class="btn secondary small" data-pz-load="'+esc(f.id)+'">Abrir</button><button type="button" class="btn secondary small" data-pz-print="'+esc(f.id)+'">PDF</button><button type="button" class="btn secondary small" data-pz-csv="'+esc(f.id)+'">CSV</button><button type="button" class="linkdel" data-pz-rm="'+esc(f.id)+'">Eliminar</button></div></div>').join('')+'</div>'}
 async function fichaSave(){
- if(!RES){toast('Faça a simulação antes de guardar.');return}
+ if(!RES){toast('Faz a simulação antes de guardar.');return}
  const main=RES.mode==='ciclo'?RES.ciclo:RES[MAIN[RES.mode]],name=modeLbl(RES.mode)+' · '+dd(main)+' · '+perLbl(S.dias),
   data={m:RES.mode,d:S.dias,v:JSON.parse(JSON.stringify(S.v)),a:S.alav.slice()};
  try{const r=await SB.from('av_sim_prazos').insert({name,data});if(r.error)throw r.error;toast('Ficha guardada.')}
@@ -4979,8 +4987,8 @@ async function fichaSave(){
 function fichaRows(f){const d=f.data,r=calc(d.m,d.v,Number(d.d)),rows=[['Ficha',f.name],['Data',fdate(f)],['',''],['Tipo',modeLbl(d.m)],['Período (dias)',Number(d.d)]];
  ORDER[d.m].forEach(k=>rows.push([F[k].l.replace('*',''),n0(d.v[k])]));
  const R=x=>x==null?'':Math.round(x*10)/10;
- if(d.m==='ciclo')rows.push(['Prazo médio de recebimento (dias)',R(r.pmr)],['Prazo médio de stock (dias)',R(r.pme)],['Prazo médio de pagamento (dias)',R(r.pmp)],['Ciclo de caixa (dias)',R(r.ciclo)],['Dinheiro preso no ciclo',R(r.preso)]);
- else rows.push(['Prazo médio de '+({pmr:'recebimento',pme:'stock',pmp:'pagamento'})[d.m]+' (dias)',R(r[MAIN[d.m]])]);
+ if(d.m==='ciclo')rows.push(['Prazo médio de recebimento - PMR (dias)',R(r.pmr)],['Prazo médio de pagamento - PMP (dias)',R(r.pmp)],['Prazo médio de stock - PME (dias)',R(r.pme)],['Ciclo de caixa (dias)',R(r.ciclo)],['Dinheiro parado no ciclo',R(r.preso)]);
+ else rows.push([({pmr:'Prazo médio de recebimento - PMR',pme:'Prazo médio de stock - PME',pmp:'Prazo médio de pagamento - PMP'})[d.m]+' (dias)',R(r[MAIN[d.m]])]);
  return rows}
 function fichaCsv(f){const nm='ficha_prazos_'+String(f.name).replace(/[^\w]+/g,'_').slice(0,30);if(typeof csvDownload==='function')csvDownload(nm+'.csv',fichaRows(f))}
 function fichaPrint(f){const rows=fichaRows(f);
@@ -4994,7 +5002,7 @@ function onInput(e){const t=e.target;
  if(t.dataset.pzF!==undefined){S.v[t.dataset.pzF]=t.value;touched();return}
  if(t.dataset.pzA!==undefined){S.alav[+t.dataset.pzA]=t.value;save();const i=t.dataset.pzA,pos=t.selectionStart;eqOut();const x=root().querySelector('[data-pz-a="'+i+'"]');if(x){x.focus();try{x.setSelectionRange(pos,pos)}catch(_){}}}}
 function onChange(e){const t=e.target;if(t.dataset&&t.dataset.pzDias!==undefined){S.dias=t.value;touched()}}
-function onBlur(e){const t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-pz-money')&&t.value.trim()!==''){const v=num(t.value);if(isFinite(v)){t.value=fnum(v,2);t.dispatchEvent(new Event('input',{bubbles:true}))}}}
+function onBlur(e){const t=e.target;if(t&&t.dataset&&t.dataset.pzF){TOUCHED[t.dataset.pzF]=1;sync()}if(t&&t.hasAttribute&&t.hasAttribute('data-pz-money')&&t.value.trim()!==''){const v=num(t.value);if(isFinite(v)){t.value=fnum(v,2);t.dispatchEvent(new Event('input',{bubbles:true}))}}}
 async function onClick(e){const t=e.target.closest('button');if(!t)return;
  if(t.dataset.pzTab){TAB=t.dataset.pzTab;draw();return}
  if(t.hasAttribute('data-pz-save')){fichaSave();return}
@@ -5507,7 +5515,7 @@ window.ctCalc={stats:()=>stats()};
 const g=id=>document.getElementById(id);
 const TOOLS=[
  {k:'mk',n:1,t:'Simulador de Markup',d:'Descubra o preço certo a partir do custo.',time:'≈ 20 min',open:()=>window.mkOpen&&window.mkOpen(),root:'mkRoot'},
- {k:'pz',n:2,t:'Simulador de Prazos',d:'Descubra quantos dias o seu dinheiro fica parado: recebimento, stock e pagamento.',time:'≈ 20 min',open:()=>window.pzOpen&&window.pzOpen(),root:'pzRoot'},
+ {k:'pz',n:2,t:'Simulador de Prazos',d:'Descobre quantos dias o teu dinheiro fica parado: recebimento (PMR), pagamento (PMP) e stock (PME).',time:'≈ 20 min',open:()=>window.pzOpen&&window.pzOpen(),root:'pzRoot'},
  {k:'ct',n:3,t:'CRM de treino',d:'Pratique contactos, follow-ups e negócios num cenário de treino, sem riscos.',time:'≈ 25 min',open:()=>window.ctOpen&&window.ctOpen(),root:'ctRoot'}];
 let cur=null;
 function home(){
