@@ -4076,12 +4076,12 @@ function trLeagueHTML(){const g=TRS.lg;if(!g)return '';
  const keep=new Set([0,1,2]);if(me>=0){keep.add(me-1);keep.add(me);keep.add(me+1)}
  let h='',last=-1;
  rows.forEach((x,i)=>{if(!keep.has(i))return;if(last>=0&&i-last>1)h+='<div class="muted smalltext" style="text-align:center">⋯</div>';last=i;
-  h+='<div class="tr-lr r'+x.rank+(x.me?' me':'')+'"><span class="p">'+x.rank+'</span><span>'+trAvatarSVG(x.av,24)+esc(x.name)+(x.me?' (eu)':'')+trTierChip(x.tier)+' <small>'+x.days+' dia(s)</small></span><b>'+x.xp+' XP</b></div>'});
+  h+='<div class="tr-lr r'+x.rank+(x.me?' me':'')+'"><span class="p">'+x.rank+'</span><span>'+trAvatarSVG(x.av,24)+esc(String(x.real||'').trim()||x.name)+(x.me?' (eu)':'')+trTierChip(x.tier)+' <small>'+x.days+' dia(s)</small></span><b>'+x.xp+' XP</b></div>'});
  const ws=g.week_start?trDm(g.week_start):'';
  const mv=g.moved,mvH=mv?'<div class="tr-mv '+(mv.to>mv.from?'up':mv.to<mv.from?'down':'same')+'">'+(mv.to>mv.from?'Subiste para a liga '+TR_TIER[mv.to]+'.':mv.to<mv.from?'Desceste para a liga '+TR_TIER[mv.to]+'. Esta semana há revanche.':'Ficaste na liga '+TR_TIER[mv.to]+'.')+' (semana passada: '+mv.rank+'.º lugar)</div>':'';
  return '<div class="card"><div class="cardhead"><h2>Liga da turma '+trTierChip(g.tier)+'</h2><span class="tag">semana de '+esc(ws)+'</span></div>'+mvH
   +(h?'<div class="tr-lg">'+h+'</div>':'<p class="muted smalltext" style="margin:0">Ainda ninguém somou XP esta semana. Seja o primeiro.</p>')
-  +'<div class="tr-lgf"><span class="muted smalltext">Só conta o XP do treino, não afecta a pauta. Mostra os 3 primeiros e os vizinhos. Todos aparecem com alcunha.</span><button type="button" class="btn secondary small" data-tr-nick>'+(g.nick?'Alcunha: '+esc(g.nick):'Escolher alcunha')+'</button></div></div>'}
+  +'<div class="tr-lgf"><span class="muted smalltext">Só conta o XP do treino, não afecta a pauta. Mostra os 3 primeiros e os vizinhos. Aparecem com o nome registado.</span><button type="button" class="btn secondary small" data-tr-nick>'+(g.nick?'Alcunha: '+esc(g.nick):'Escolher alcunha')+'</button></div></div>'}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-tr-nick]');if(!b)return;
  const v=await askPrompt({title:'Alcunha para a liga',message:'De 2 a 20 caracteres. Deixe vazio para aparecer como «Formando» com um código.',value:(TRS.lg&&TRS.lg.nick)||'',maxlength:20,placeholder:'A sua alcunha'});if(v===null)return;
  const r=await SB.rpc('av_train_set_nick',{p_nick:v});if(r.error){alert('Não foi possível guardar: '+(r.error.message||''));return}TRS.lg=null;trLeagueLoad()});
