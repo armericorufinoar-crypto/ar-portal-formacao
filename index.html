@@ -1560,7 +1560,7 @@ let CRM_PAYREADY=false;
 /* Ganho = 1.ª parcela paga: lê as parcelas (proformas) do formando ligado ao negócio */
 function crmPay(x){if(x.etapa!=='GANHO')return null;if(!x.formandoId)return{k:'bad',t:'Formando por registar'};if(!CRM_PAYREADY)return null;
  const ps=(PAY.pro||[]).filter(p=>p.staff_id===x.formandoId&&p.status!=='Anulada');if(!ps.length)return{k:'bad',t:'Sem parcelas'};
- return ps[0].status==='Paga'?{k:'ok',t:'✓ 1.ª parcela paga'}:{k:'warn',t:'Aguarda 1.ª parcela'}}
+ return ps[0].status==='Paga'?{k:'ok',t:'✓ 1.ª parcela paga'}:(Number(ps[0].amount_paid||0)>0?{k:'warn',t:'1.ª parcela paga em parte'}:{k:'warn',t:'Aguarda 1.ª parcela'})}
 const crmIni=n=>(String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
 const crmWhen=d=>{if(!d)return '';const n=Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);return n===0?'Hoje':n===1?'Amanhã':n===-1?'Ontem':crmDate(d)};
 /* Cartão no modelo Pipedrive: nome, organização, avatar do responsável, valor e ícone de estado da próxima atividade */
@@ -2944,12 +2944,18 @@ function payStf(i){return read(KEYS.staff).find(s=>s.id===i)||null}
 function payNm(i){const s=payStf(i);return s?s.name:'—'}
 function payIsAdmin(){return !!PROFILE&&PROFILE.role==='admin'}
 function payOver(p){return(p.status==='Por pagar'||p.status==='Pagamento pendente')&&p.due_date<today()}
+/* m161 · pagamentos parciais: a dívida de uma parcela é o saldo = amount - amount_paid */
+function payR2(n){return Math.round(Number(n||0)*100)/100}
+function payPd(p){return Number(p.amount_paid||0)}
+function payBal(p){return Math.max(0,payR2(Number(p.amount)-payPd(p)))}
+function payRecNote(r){return r.status==='Confirmado'&&r.received_total!=null&&payR2(r.received_total)!==payR2(r.total)?'<div class="muted smalltext">Recebido '+kz(r.received_total)+'</div>':''}
+function payM161Warn(){return PAY.pro.length&&!('amount_paid' in PAY.pro[0])?'<div class="notice">Pagamentos parciais indisponíveis: execute <b>m161_pagamentos_parciais.sql</b> no Supabase (depois do m160).</div>':''}
 function payPTag(p){
  if(p.status==='Paga')return '<span class="tag good">Paga</span>';
  if(p.status==='Anulada')return '<span class="tag">Anulada</span>';
- const o=payOver(p)?' <span class="tag bad">Em atraso</span>':'';
- if(p.status==='Pagamento pendente')return '<span class="tag warn">Pagamento pendente</span>'+o;
- return o?'<span class="tag bad">Em atraso</span>':'<span class="tag blue">Por pagar</span>'}
+ const o=payOver(p)?' <span class="tag bad">Em atraso</span>':'',pp=payPd(p)>0?'<span class="tag warn">Paga parcialmente</span>':'';
+ if(p.status==='Pagamento pendente')return '<span class="tag warn">Pagamento pendente</span>'+(pp?' '+pp:'')+o;
+ return pp?pp+o:(o?'<span class="tag bad">Em atraso</span>':'<span class="tag blue">Por pagar</span>')}
 function payRTag(r){const m={'Aguarda pagamento':'warn','Comprovativo enviado':'blue','Confirmado':'good','Rejeitado':'bad','Cancelado':''};return '<span class="tag '+(m[r.status]||'')+'">'+esc(r.status)+'</span>'}
 function payDocs(rid){const ids=PAY.items.filter(i=>i.request_id===rid).map(i=>i.proforma_id);return PAY.pro.filter(p=>ids.includes(p.id))}
 function payErrHtml(e){const m=String((e&&e.message)||e||''),miss=/does not exist|schema cache|PGRST205|42P01/.test(m+' '+((e&&e.code)||''));
@@ -3022,19 +3028,20 @@ function brandParty(st,extra){return '<div class="grid2"><div class="box"><div c
 function brandPayBox(s){const l=[];if(s.bank_name||s.iban)l.push('<p><b>IBAN:</b> '+esc(s.iban||'—')+(s.bank_name?' · '+esc(s.bank_name):'')+'</p>');if(s.express_phone)l.push('<p><b>Multicaixa Express:</b> '+esc(s.express_phone)+'</p>');if(s.issuer_name)l.push('<p><b>Titular:</b> '+esc(s.issuer_name)+'</p>');if(s.instructions)l.push('<p class="note">'+esc(s.instructions)+'</p>');return l.length?'<div class="pay"><div class="lb">Como pagar</div>'+l.join('')+'</div>':''}
 function payPrintInvoice(invId){
  const inv=PAY.inv.find(x=>x.id===invId);if(!inv)return;
- const s=PAY.set||{},st=payStf(inv.staff_id)||{},lines=payDocs(inv.request_id),req=PAY.req.find(r=>r.id===inv.request_id)||{};
+ const s=PAY.set||{},st=payStf(inv.staff_id)||{},req=PAY.req.find(r=>r.id===inv.request_id)||{},its=PAY.items.filter(i=>i.request_id===inv.request_id),
+  lines=payDocs(inv.request_id).map(p=>{const i=its.find(x=>x.proforma_id===p.id);return{p,v:Number(i&&i.amount_received!=null?i.amount_received:(i?i.amount:p.amount))}}).filter(x=>x.v>0);
  const body=brandParty(st,{l:'Pagamento',v:req.method||'—',s:'Emitida em '+payDate(inv.issued_at)})
-  +'<table><thead><tr><th>N.º doc.</th><th>Descrição</th><th class="r">Valor (Kz)</th></tr></thead><tbody>'+lines.map(p=>'<tr><td>'+esc(p.doc_number)+'</td><td>'+esc(p.description)+'</td><td class="r">'+kz(p.amount)+'</td></tr>').join('')+'</tbody></table>'
-  +'<div class="tot"><div><span>Total pago</span><b>'+kz(inv.total)+' Kz</b></div></div><p class="note">Obrigado pelo seu pagamento. Este documento confirma a recepção do valor indicado.</p>';
+  +'<table><thead><tr><th>N.º doc.</th><th>Descrição</th><th class="r">Valor da parcela (Kz)</th><th class="r">Pago nesta nota (Kz)</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+esc(x.p.doc_number)+'</td><td>'+esc(x.p.description)+'</td><td class="r">'+kz(x.p.amount)+'</td><td class="r">'+kz(x.v)+'</td></tr>').join('')+'</tbody></table>'
+  +'<div class="tot"><div><span>Total pago</span><b>'+kz(inv.total)+'</b></div></div><p class="note">Obrigado pelo seu pagamento. Este documento confirma a recepção do valor indicado. Se a parcela não ficou totalmente paga, o saldo mantém o vencimento original.</p>';
  BRAND.open('Nota de pagamento '+inv.invoice_number,{kicker:'Comprovativo',tipo:'Nota de Pagamento',numero:inv.invoice_number,data:'Data: '+payDate(inv.issued_at),stamp:inv.status==='Anulada'?'ANULADA':'PAGO',stampColor:inv.status==='Anulada'?BRAND.crimson:'#15803d'},body,s)}
 function payPrintCharge(pid){
  const p=PAY.pro.find(x=>x.id===pid);if(!p)return;
- const s=PAY.set||{},st=payStf(p.staff_id)||{},late=payOver(p),paid=p.status==='Paga',void_=p.status==='Anulada';
- const body=brandParty(st,{l:'Vencimento',v:fmt(p.due_date),s:late?'<b style="color:#C8101E">Em atraso</b>':'Estado: '+esc(p.status)})
-  +'<table><thead><tr><th>N.º doc.</th><th>Descrição</th><th class="r">Valor (Kz)</th></tr></thead><tbody><tr><td>'+esc(p.doc_number)+'</td><td>'+esc(p.description)+'</td><td class="r">'+kz(p.amount)+'</td></tr></tbody></table>'
-  +'<div class="tot"><div><span>Total a pagar</span><b>'+kz(p.amount)+' Kz</b></div></div>'+(paid||void_?'':brandPayBox(s))
-  +'<p class="note">'+(paid?'Esta parcela já se encontra paga.':'Após o pagamento, submeta o comprovativo na plataforma para emissão da nota de pagamento.')+'</p>';
- BRAND.open('Nota de cobrança '+p.doc_number,{kicker:'Aviso de pagamento',tipo:'Nota de Cobrança',numero:p.doc_number,data:'Vencimento: '+fmt(p.due_date),stamp:paid?'PAGA':void_?'ANULADA':late?'EM ATRASO':'',stampColor:paid?'#15803d':BRAND.crimson},body,s)}
+ const s=PAY.set||{},st=payStf(p.staff_id)||{},late=payOver(p),paid=p.status==='Paga',void_=p.status==='Anulada',part=!paid&&!void_&&payPd(p)>0;
+ const body=brandParty(st,{l:'Vencimento',v:fmt(p.due_date),s:late?'<b style="color:#C8101E">Em atraso</b>':'Estado: '+esc(part?'Paga parcialmente':p.status)})
+  +'<table><thead><tr><th>N.º doc.</th><th>Descrição</th><th class="r">Valor (Kz)</th>'+(part?'<th class="r">Já pago (Kz)</th><th class="r">Saldo (Kz)</th>':'')+'</tr></thead><tbody><tr><td>'+esc(p.doc_number)+'</td><td>'+esc(p.description)+'</td><td class="r">'+kz(p.amount)+'</td>'+(part?'<td class="r">'+kz(payPd(p))+'</td><td class="r">'+kz(payBal(p))+'</td>':'')+'</tr></tbody></table>'
+  +'<div class="tot"><div><span>'+(part?'Saldo a pagar':'Total a pagar')+'</span><b>'+kz(paid?0:payBal(p))+'</b></div></div>'+(paid||void_?'':brandPayBox(s))
+  +'<p class="note">'+(paid?'Esta parcela já se encontra paga.':part?'Esta parcela já tem pagamentos parciais. Pague o saldo indicado e submeta o comprovativo na plataforma.':'Após o pagamento, submeta o comprovativo na plataforma para emissão da nota de pagamento.')+'</p>';
+ BRAND.open('Nota de cobrança '+p.doc_number,{kicker:'Aviso de pagamento',tipo:'Nota de Cobrança',numero:p.doc_number,data:'Vencimento: '+fmt(p.due_date),stamp:paid?'PAGA':void_?'ANULADA':late?'EM ATRASO':part?'PARCIAL':'',stampColor:paid?'#15803d':BRAND.crimson},body,s)}
 /* ===== Certificado de participação · marca EXCELSA (A4 horizontal) ===== */
 function certStats(s){const sess=heldSessions().filter(x=>(s.areas||[]).includes(x.area)),a=read(KEYS.attendance);let att=0,mk=0;sess.forEach(x=>{const r=a.find(y=>y.sessionId===x.id)?.records?.[s.id];if(r){mk++;if(r==='Presente')att++}});return{att,tot:sess.length,pct:mk?Math.round(att/mk*100):null}}
 function certOpen(sid){if(!PROFILE||PROFILE.role!=='admin'){toast('Apenas a administração emite certificados.');return}const s=staffById(sid);if(!s)return;const st=certStats(s);
@@ -3073,15 +3080,16 @@ function certPrint(c){const e=esc,D=new Date((c.issued_on||today())+'T12:00:00')
  w.document.write(h);w.document.close();w.focus();setTimeout(()=>{try{w.print()}catch{}},900)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cert]');if(b)certOpen(b.dataset.cert);const d=e.target.closest('[data-cert-print]');if(d){const c=CERT.find(x=>x.id===d.dataset.certPrint);if(c)certPrint(c)}});
 function payCsv(){
- const H=['N.º doc','N.º interno','Formando','Descrição','Valor (Kz)','Vencimento','Estado','Em atraso'],q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
- const rows=PAY.pro.map(p=>{const s=payStf(p.staff_id)||{};return[p.doc_number,s.number||'',s.name||'',p.description,Number(p.amount).toFixed(2).replace('.',','),p.due_date,p.status,payOver(p)?'Sim':'Não']});
- const csv='﻿'+[H,...rows].map(r=>r.map(q).join(';')).join('\r\n'),a=document.createElement('a');
+ const H=['N.º doc','N.º interno','Formando','Descrição','Valor (Kz)','Pago (Kz)','Saldo (Kz)','Vencimento','Estado','Em atraso'],q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',m=n=>Number(n).toFixed(2).replace('.',',');
+ const rows=PAY.pro.map(p=>{const s=payStf(p.staff_id)||{};return[p.doc_number,s.number||'',s.name||'',p.description,m(p.amount),m(payPd(p)),m(p.status==='Anulada'?0:payBal(p)),p.due_date,(p.status==='Por pagar'&&payPd(p)>0)?'Paga parcialmente':p.status,payOver(p)?'Sim':'Não']});
+ const csv='\ufeff'+[H,...rows].map(r=>r.map(q).join(';')).join('\r\n'),a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='pagamentos_'+today()+'.csv';document.body.appendChild(a);a.click();a.remove()}
 
 /* ============================ ADMINISTRADOR ============================ */
 async function payAdminOpen(){
  $('payAdminMsg').innerHTML='';
  try{await payLoad()}catch(e){$('payAdminMsg').innerHTML=payErrHtml(e);$('payBody').innerHTML='';return}
+ $('payAdminMsg').innerHTML=payM161Warn();
  if(!PAY.started){PAY.started=true;const st=PAY.set||{};PAY.tab=!(st.iban||st.express_phone)?'set':!PAY.plans.some(p=>p.active)?'plans':!PAY.pro.length?'pro':'panel'}
  payAdminRender()}
 function payAdminRender(){
@@ -3093,23 +3101,23 @@ function payAdminRender(){
  el.innerHTML=({panel:payTabPanel,confirm:payTabConfirm,pro:payTabPro,inv:payTabInv,plans:payTabPlans,set:payTabSet})[PAY.tab]();
  if(keep){const x=$(keep.id);if(x){x.focus();try{x.setSelectionRange(keep.pos,keep.pos)}catch{}}}}
 function payTabPanel(){
- const live=PAY.pro.filter(p=>p.status!=='Anulada'),sum=(f)=>live.filter(f).reduce((s,p)=>s+Number(p.amount),0);
- const due=sum(()=>true),paid=sum(p=>p.status==='Paga'),over=sum(payOver),toConf=PAY.req.filter(r=>r.status==='Comprovativo enviado').length;
- const by={};live.forEach(p=>{const o=by[p.staff_id]=by[p.staff_id]||{id:p.staff_id,due:0,paid:0,over:0,n:0},a=Number(p.amount);o.due+=a;if(p.status==='Paga')o.paid+=a;if(payOver(p)){o.over+=a;o.n++}});
+ const live=PAY.pro.filter(p=>p.status!=='Anulada'),sum=(f,g)=>live.filter(f).reduce((s,p)=>s+g(p),0);
+ const due=payR2(sum(()=>true,p=>Number(p.amount))),paid=payR2(sum(()=>true,payPd)),over=payR2(sum(payOver,payBal)),toConf=PAY.req.filter(r=>r.status==='Comprovativo enviado').length;
+ const by={};live.forEach(p=>{const o=by[p.staff_id]=by[p.staff_id]||{id:p.staff_id,due:0,paid:0,over:0,n:0};o.due+=Number(p.amount);o.paid+=payPd(p);if(payOver(p)){o.over+=payBal(p);o.n++}});
  const q=PAY.f.q.toLowerCase();
  const rows=Object.values(by).filter(o=>(!PAY.f.over||o.over>0)&&(!q||payNm(o.id).toLowerCase().includes(q)||String((payStf(o.id)||{}).number||'').toLowerCase().includes(q))).sort((a,b)=>b.over-a.over||payNm(a.id).localeCompare(payNm(b.id),'pt'));
- return '<div class="grid stats"><div class="stat"><div class="label">Total devido</div><strong>'+kz(due)+'</strong><small>Parcelas não anuladas</small></div><div class="stat"><div class="label">Recebido</div><strong>'+kz(paid)+'</strong><small>Parcelas pagas</small></div><div class="stat"><div class="label">Em aberto</div><strong>'+kz(due-paid)+'</strong><small>Por pagar ou pendentes</small></div><div class="stat"><div class="label">Em atraso</div><strong>'+kz(over)+'</strong><small>'+toConf+' comprovativo(s) por confirmar</small></div></div>'
+ return '<div class="grid stats"><div class="stat"><div class="label">Total devido</div><strong>'+kz(due)+'</strong><small>Parcelas não anuladas</small></div><div class="stat"><div class="label">Recebido</div><strong>'+kz(paid)+'</strong><small>Inclui pagamentos parciais</small></div><div class="stat"><div class="label">Em aberto</div><strong>'+kz(payR2(due-paid))+'</strong><small>Saldo por receber</small></div><div class="stat"><div class="label">Em atraso</div><strong>'+kz(over)+'</strong><small>'+toConf+' comprovativo(s) por confirmar</small></div></div>'
  +'<div class="card"><div class="cardhead"><h2>Situação por formando</h2><button class="btn secondary small" data-pa="csv">Exportar CSV</button></div><div class="toolbar"><input id="payQ" placeholder="Pesquisar formando…" value="'+esc(PAY.f.q)+'"><label class="smalltext"><input type="checkbox" id="payOverOnly" '+(PAY.f.over?'checked':'')+'> Só com atraso</label></div>'
  +'<div class="tablewrap"><table class="table"><thead><tr><th>Formando</th><th class="num">Devido</th><th class="num">Pago</th><th class="num">Em aberto</th><th class="num">Em atraso</th><th>Parcelas em atraso</th></tr></thead><tbody>'
- +rows.map(o=>'<tr><td><b>'+esc(payNm(o.id))+'</b><div class="muted smalltext">'+esc((payStf(o.id)||{}).number||'')+'</div></td><td class="num">'+kz(o.due)+'</td><td class="num">'+kz(o.paid)+'</td><td class="num">'+kz(o.due-o.paid)+'</td><td class="num">'+(o.over?'<span class="tag bad">'+kz(o.over)+'</span>':'—')+'</td><td>'+(o.n||'—')+'</td></tr>').join('')
+ +rows.map(o=>'<tr><td><b>'+esc(payNm(o.id))+'</b><div class="muted smalltext">'+esc((payStf(o.id)||{}).number||'')+'</div></td><td class="num">'+kz(o.due)+'</td><td class="num">'+kz(o.paid)+'</td><td class="num">'+kz(payR2(o.due-o.paid))+'</td><td class="num">'+(o.over?'<span class="tag bad">'+kz(o.over)+'</span>':'—')+'</td><td>'+(o.n||'—')+'</td></tr>').join('')
  +'</tbody></table></div>'+(rows.length?'':'<div class="empty">Ainda não há parcelas. Use «+ Gerar parcelas» para criar as notas de cobrança dos formandos.</div>')+'</div>'}
 function payTabConfirm(){
  const all=PAY.f.rq==='all',list=PAY.req.filter(r=>all||r.status==='Aguarda pagamento'||r.status==='Comprovativo enviado');
  return '<div class="card"><div class="cardhead"><h2>Pedidos de pagamento</h2><select id="payRq" aria-label="Filtro"><option value="open" '+(all?'':'selected')+'>Por tratar</option><option value="all" '+(all?'selected':'')+'>Todos</option></select></div>'
- +'<div class="notice">Antes de confirmar, confira o valor e a data do comprovativo no extracto do banco ou no Multicaixa Express. A confirmação emite a nota de pagamento.</div>'
- +'<div class="tablewrap"><table class="table"><thead><tr><th>Data</th><th>Formando</th><th>Método</th><th class="num">Total</th><th>Parcelas</th><th>Estado</th><th>Acções</th></tr></thead><tbody>'
+ +'<div class="notice">Antes de confirmar, confira o valor e a data do comprovativo no extracto do banco ou no Multicaixa Express. Pode confirmar um valor diferente do declarado (pagamento parcial): o que faltar fica na parcela, com o vencimento original. A confirmação emite a nota de pagamento.</div>'
+ +'<div class="tablewrap"><table class="table"><thead><tr><th>Data</th><th>Formando</th><th>Método</th><th class="num">Declarado</th><th>Parcelas</th><th>Estado</th><th>Acções</th></tr></thead><tbody>'
  +list.map(r=>{const docs=payDocs(r.id).map(p=>p.doc_number).join(', '),open=r.status==='Aguarda pagamento'||r.status==='Comprovativo enviado';
-  return '<tr><td>'+payDate(r.created_at)+'</td><td><b>'+esc(payNm(r.staff_id))+'</b></td><td>'+esc(r.method)+(r.notes?'<div class="muted smalltext">'+esc(r.notes)+'</div>':'')+'</td><td class="num">'+kz(r.total)+'</td><td class="smalltext">'+esc(docs)+'</td><td>'+payRTag(r)+(r.review_note?'<div class="muted smalltext">'+esc(r.review_note)+'</div>':'')+'</td><td><div class="actions">'
+  return '<tr><td>'+payDate(r.created_at)+'</td><td><b>'+esc(payNm(r.staff_id))+'</b></td><td>'+esc(r.method)+(r.notes?'<div class="muted smalltext">'+esc(r.notes)+'</div>':'')+'</td><td class="num">'+kz(r.total)+payRecNote(r)+'</td><td class="smalltext">'+esc(docs)+'</td><td>'+payRTag(r)+(r.review_note?'<div class="muted smalltext">'+esc(r.review_note)+'</div>':'')+'</td><td><div class="actions">'
   +(r.proof_path?'<button class="btn secondary small" data-pa="proof" data-id="'+r.id+'">Comprovativo</button>':'')
   +(open?'<button class="btn small" data-pa="confirm" data-id="'+r.id+'">Confirmar</button><button class="btn danger small" data-pa="reject" data-id="'+r.id+'">Rejeitar</button>':'')+'</div></td></tr>'}).join('')
  +'</tbody></table></div>'+(list.length?'':'<div class="empty">Não há pedidos por tratar.</div>')+'</div>'}
@@ -3120,7 +3128,7 @@ function payTabPro(){
  return '<div class="card"><div class="cardhead"><h2>Parcelas (notas de cobrança)</h2><button class="btn small" data-pa="reg" '+(n?'':'disabled')+'>Registar pagamento'+(n?' ('+n+')':'')+'</button></div>'
  +'<div class="toolbar"><input id="payQ" placeholder="Pesquisar formando, n.º ou descrição…" value="'+esc(PAY.f.q)+'"><select id="payF" aria-label="Estado">'+['','Por pagar','Pagamento pendente','Paga','Em atraso','Anulada'].map(x=>'<option value="'+x+'" '+(x===st?'selected':'')+'>'+(x||'Todos os estados')+'</option>').join('')+'</select></div>'
  +'<div class="tablewrap"><table class="table"><thead><tr><th></th><th>N.º</th><th>Formando</th><th>Descrição</th><th class="num">Valor</th><th>Vencimento</th><th>Estado</th><th>Acções</th></tr></thead><tbody>'
- +list.map(p=>'<tr><td>'+(p.status==='Por pagar'?'<input type="checkbox" data-sel="'+p.id+'" '+(PAY.sel.has(p.id)?'checked':'')+' aria-label="Seleccionar">':'')+'</td><td>'+esc(p.doc_number)+'</td><td>'+esc(payNm(p.staff_id))+'</td><td>'+esc(p.description)+'</td><td class="num">'+kz(p.amount)+'</td><td>'+fmt(p.due_date)+'</td><td>'+payPTag(p)+'</td><td>'+'<button class="btn secondary small" data-pa="cprint" data-id="'+p.id+'">Nota de cobrança</button> '+(p.status==='Por pagar'?'<button class="btn danger small" data-pa="pvoid" data-id="'+p.id+'">Anular</button>':'')+'</td></tr>').join('')
+ +list.map(p=>'<tr><td>'+(p.status==='Por pagar'?'<input type="checkbox" data-sel="'+p.id+'" '+(PAY.sel.has(p.id)?'checked':'')+' aria-label="Seleccionar">':'')+'</td><td>'+esc(p.doc_number)+'</td><td>'+esc(payNm(p.staff_id))+'</td><td>'+esc(p.description)+'</td><td class="num">'+kz(p.amount)+(payPd(p)>0?'<div class="muted smalltext">Pago '+kz(payPd(p))+' · Saldo '+kz(payBal(p))+'</div>':'')+'</td><td>'+fmt(p.due_date)+'</td><td>'+payPTag(p)+'</td><td>'+'<button class="btn secondary small" data-pa="cprint" data-id="'+p.id+'">Nota de cobrança</button> '+(p.status==='Por pagar'&&!payPd(p)?'<button class="btn danger small" data-pa="pvoid" data-id="'+p.id+'">Anular</button>':'')+'</td></tr>').join('')
  +'</tbody></table></div>'+(list.length?'':'<div class="empty">Sem parcelas para mostrar.</div>')+'</div>'}
 function payTabInv(){
  return '<div class="card"><div class="cardhead"><h2>Notas de pagamento emitidas</h2></div><div class="tablewrap"><table class="table"><thead><tr><th>Nota n.º</th><th>Data</th><th>Formando</th><th class="num">Total</th><th>Estado</th><th>Acções</th></tr></thead><tbody>'
@@ -3163,11 +3171,28 @@ function payRegOpen(){
  const ids=[...PAY.sel],lines=PAY.pro.filter(p=>ids.includes(p.id));
  if(!lines.length)return;
  if(new Set(lines.map(p=>p.staff_id)).size!==1){alert('Seleccione parcelas de um único formando.');return}
- const tot=lines.reduce((s,p)=>s+Number(p.amount),0);
- payOpen('Registar pagamento','<p><b>'+esc(payNm(lines[0].staff_id))+'</b> · '+lines.length+' parcela(s) · <b>'+kz(tot)+'</b></p><div class="paybox">'+lines.map(p=>'<div class="row"><span>'+esc(p.doc_number)+' · '+esc(p.description)+'</span><span>'+kz(p.amount)+'</span></div>').join('')+'</div><div class="formgrid"><div class="field"><label for="prM">Método *</label><select id="prM">'+opts(PAY_METHODS)+'</select></div><div class="field"><label for="prRef">Referência (opcional)</label><input id="prRef" maxlength="120" placeholder="Ex.: n.º da transferência"></div><div class="field full"><label for="prNote">Observações</label><textarea id="prNote" rows="2" maxlength="500"></textarea></div></div><p class="muted smalltext">Regista o pagamento como confirmado e emite a nota de pagamento.</p>',
+ const bal=payR2(lines.reduce((s,p)=>s+payBal(p),0));
+ payOpen('Registar pagamento','<p><b>'+esc(payNm(lines[0].staff_id))+'</b> · '+lines.length+' parcela(s) · Saldo <b>'+kz(bal)+'</b></p><div class="paybox">'+lines.map(p=>'<div class="row"><span>'+esc(p.doc_number)+' · '+esc(p.description)+(payPd(p)>0?' <span class="muted">(já pago '+kz(payPd(p))+')</span>':'')+'</span><span>'+kz(payBal(p))+'</span></div>').join('')+'</div><div class="formgrid"><div class="field"><label for="prAmt">Valor recebido (Kz) *</label><input id="prAmt" type="number" min="0.01" step="0.01" max="'+bal+'" value="'+bal.toFixed(2)+'"><span class="hint">Menor que o saldo = pagamento parcial. O valor é abatido da parcela mais antiga para a mais recente; o que faltar mantém o vencimento original.</span></div><div class="field"><label for="prM">Método *</label><select id="prM">'+opts(PAY_METHODS)+'</select></div><div class="field"><label for="prRef">Referência (opcional)</label><input id="prRef" maxlength="120" placeholder="Ex.: n.º da transferência"></div><div class="field full"><label for="prNote">Observações</label><textarea id="prNote" rows="2" maxlength="500"></textarea></div></div><p class="muted smalltext">Regista o pagamento como confirmado e emite a nota de pagamento.</p>',
  [{label:'Cancelar',cls:'secondary'},{label:'Registar e emitir nota de pagamento',fn:async()=>{
-  const r=await payRpc('av_admin_register_payment',{p_proformas:ids,p_method:$('prM').value,p_reference:$('prRef').value.trim()||null,p_note:$('prNote').value.trim()||null},'Pagamento registado. Nota de pagamento emitida.');
+  const amt=payR2(parseFloat($('prAmt').value));
+  if(!(amt>0)){alert('Indique o valor recebido.');return false}
+  if(amt>bal){alert('O valor excede o saldo das parcelas ('+kz(bal)+').');return false}
+  const args={p_proformas:ids,p_method:$('prM').value,p_reference:$('prRef').value.trim()||null,p_note:$('prNote').value.trim()||null};
+  if(amt<bal)args.p_amount=amt;
+  const r=await payRpc('av_admin_register_payment',args,'Pagamento registado. Nota de pagamento emitida.');
   if(r===false)return false;PAY.sel.clear();payRender()}}])}
+/* Admin: confirmar um pedido pelo valor realmente recebido (m161) */
+function payConfirmOpen(r){
+ const bal=payR2(payDocs(r.id).reduce((s,p)=>s+payBal(p),0));
+ payOpen('Confirmar pagamento','<p><b>'+esc(payNm(r.staff_id))+'</b> · '+esc(r.method)+'</p><div class="paybox"><div class="row"><span>Declarado pelo formando</span><span>'+kz(r.total)+'</span></div><div class="row"><span>Saldo das parcelas do pedido</span><span>'+kz(bal)+'</span></div></div><div class="formgrid"><div class="field"><label for="pcRec">Valor realmente recebido (Kz) *</label><input id="pcRec" type="number" min="0.01" step="0.01" max="'+bal+'" value="'+payR2(r.total).toFixed(2)+'"><span class="hint">Confira o valor e a data no extracto ou no comprovativo. Se for menor que o saldo, a parcela fica «Paga parcialmente».</span></div><div class="field"><label for="pcNote">Observações</label><input id="pcNote" maxlength="500"></div></div>',
+ [{label:'Cancelar',cls:'secondary'},{label:'Confirmar e emitir nota de pagamento',fn:async()=>{
+  const v=payR2(parseFloat($('pcRec').value));
+  if(!(v>0)){alert('Indique o valor recebido.');return false}
+  if(v>bal){alert('O valor recebido excede o saldo das parcelas ('+kz(bal)+').');return false}
+  const args={p_request:r.id,p_note:$('pcNote').value.trim()||null};
+  if(v!==payR2(r.total))args.p_received=v;
+  const rr=await payRpc('av_confirm_payment',args,'Pagamento confirmado. Nota de pagamento emitida.');
+  return rr===false?false:undefined}}])}
 async function paySaveSet(){
  const k=['express_phone','iban','bank_name','issuer_name','issuer_nif','issuer_address','instructions','invoice_footer'],row={};k.forEach(x=>{row[x]=$('ps_'+x).value.trim()});
  try{const r=await SB.from('av_pay_settings').update(row).eq('id',1);if(r.error)throw r.error;await payLoad();payRender();toast('Definições guardadas.')}
@@ -3177,19 +3202,20 @@ async function paySaveSet(){
 async function payStudentOpen(){
  PAY.sel.clear();$('payStMsg').innerHTML='';
  try{await payLoad()}catch(e){$('payStMsg').innerHTML=payErrHtml(e);$('payStBody').innerHTML='';return}
+ $('payStMsg').innerHTML=payM161Warn();
  payStRender()}
 function payStRender(){
  const el=$('payStBody');if(!el)return;
  const me=PROFILE.staff_id,pro=PAY.pro.filter(p=>p.staff_id===me&&p.status!=='Anulada'),req=PAY.req.filter(r=>r.staff_id===me),inv=PAY.inv.filter(i=>i.staff_id===me);
- const over=pro.filter(payOver),sel=pro.filter(p=>PAY.sel.has(p.id)),tot=sel.reduce((s,p)=>s+Number(p.amount),0);
- el.innerHTML=(over.length?'<div class="notice">Tem <b>'+over.length+'</b> parcela(s) em atraso, no valor de <b>'+kz(over.reduce((s,p)=>s+Number(p.amount),0))+'</b>.</div>':'')
+ const over=pro.filter(payOver),sel=pro.filter(p=>PAY.sel.has(p.id)),tot=payR2(sel.reduce((s,p)=>s+payBal(p),0));
+ el.innerHTML=(over.length?'<div class="notice">Tem <b>'+over.length+'</b> parcela(s) em atraso, no valor de <b>'+kz(over.reduce((s,p)=>s+payBal(p),0))+'</b>.</div>':'')
  +'<div class="card"><div class="cardhead"><h2>Notas de cobrança</h2></div><div class="tablewrap"><table class="table"><thead><tr><th></th><th>N.º Doc Pag</th><th>Tipo</th><th class="num">Valor (kz)</th><th>Descrição</th><th>Vencimento</th><th>Estado</th><th></th></tr></thead><tbody>'
- +pro.map(p=>'<tr><td>'+(p.status==='Por pagar'?'<input type="checkbox" data-sel="'+p.id+'" '+(PAY.sel.has(p.id)?'checked':'')+' aria-label="Seleccionar parcela">':'')+'</td><td>'+esc(p.doc_number)+'</td><td>'+esc(p.kind)+'</td><td class="num">'+kz(p.amount).replace(' Kz','')+'</td><td>'+esc(p.description)+'</td><td>'+fmt(p.due_date)+'</td><td>'+payPTag(p)+'</td><td><button class="btn secondary small" data-pa="cprint" data-id="'+p.id+'">Nota de cobrança</button></td></tr>').join('')
+ +pro.map(p=>'<tr><td>'+(p.status==='Por pagar'?'<input type="checkbox" data-sel="'+p.id+'" '+(PAY.sel.has(p.id)?'checked':'')+' aria-label="Seleccionar parcela">':'')+'</td><td>'+esc(p.doc_number)+'</td><td>'+esc(p.kind)+'</td><td class="num">'+kz(p.amount).replace(' Kz','')+(payPd(p)>0?'<div class="muted smalltext">Pago '+kz(payPd(p))+' · Saldo '+kz(payBal(p))+'</div>':'')+'</td><td>'+esc(p.description)+'</td><td>'+fmt(p.due_date)+'</td><td>'+payPTag(p)+'</td><td><button class="btn secondary small" data-pa="cprint" data-id="'+p.id+'">Nota de cobrança</button></td></tr>').join('')
  +'</tbody></table></div>'+(pro.length?'':'<div class="empty">Ainda não tem notas de cobrança. A administração irá criá-las.</div>')
- +'<div class="paybar"><div><span class="muted smalltext">Total seleccionado</span><br><strong id="payStTot">'+kz(tot)+'</strong></div><button class="btn" data-sa="go" '+(sel.length?'':'disabled')+'>Efectuar pagamento</button></div></div>'
+ +'<div class="paybar"><div><span class="muted smalltext">Saldo seleccionado</span><br><strong id="payStTot">'+kz(tot)+'</strong></div><button class="btn" data-sa="go" '+(sel.length?'':'disabled')+'>Efectuar pagamento</button></div></div>'
  +'<div class="card"><div class="cardhead"><h2>Os meus pedidos de pagamento</h2></div><div class="tablewrap"><table class="table"><thead><tr><th>Data</th><th>Parcelas</th><th class="num">Total</th><th>Método</th><th>Estado</th><th>Acções</th></tr></thead><tbody>'
  +req.map(r=>{const docs=payDocs(r.id).map(p=>p.doc_number).join(', '),i=inv.find(x=>x.request_id===r.id&&x.status==='Emitida');
-  return '<tr><td>'+payDate(r.created_at)+'</td><td class="smalltext">'+esc(docs)+'</td><td class="num">'+kz(r.total)+'</td><td>'+esc(r.method)+'</td><td>'+payRTag(r)+(r.status==='Rejeitado'&&r.review_note?'<div class="muted smalltext">Motivo: '+esc(r.review_note)+'</div>':'')+'</td><td><div class="actions">'
+  return '<tr><td>'+payDate(r.created_at)+'</td><td class="smalltext">'+esc(docs)+'</td><td class="num">'+kz(r.total)+payRecNote(r)+'</td><td>'+esc(r.method)+'</td><td>'+payRTag(r)+(r.status==='Rejeitado'&&r.review_note?'<div class="muted smalltext">Motivo: '+esc(r.review_note)+'</div>':'')+'</td><td><div class="actions">'
   +((r.status==='Aguarda pagamento'||r.status==='Comprovativo enviado')?'<button class="btn secondary small" data-sa="how" data-id="'+r.id+'">'+(r.status==='Aguarda pagamento'?'Como pagar / anexar comprovativo':'Ver dados / substituir comprovativo')+'</button>':'')
   +(r.status==='Aguarda pagamento'?'<button class="btn danger small" data-sa="cancel" data-id="'+r.id+'">Cancelar</button>':'')
   +(i?'<button class="btn secondary small" data-pa="iprint" data-id="'+i.id+'">Nota de pagamento</button>':'')+'</div></td></tr>'}).join('')
@@ -3198,11 +3224,16 @@ function payStRender(){
  +inv.map(i=>'<tr><td>'+esc(i.invoice_number)+'</td><td>'+payDate(i.issued_at)+'</td><td class="num">'+kz(i.total)+'</td><td>'+(i.status==='Emitida'?'<span class="tag good">Emitida</span>':'<span class="tag bad">Anulada</span>')+'</td><td><button class="btn secondary small" data-pa="iprint" data-id="'+i.id+'">Imprimir</button></td></tr>').join('')
  +'</tbody></table></div>'+(inv.length?'':'<div class="empty">Ainda não há notas de pagamento.</div>')+'</div>'}
 function payStGo(){
- const lines=PAY.pro.filter(p=>PAY.sel.has(p.id)&&p.staff_id===PROFILE.staff_id&&p.status==='Por pagar');if(!lines.length)return;
- const tot=lines.reduce((s,p)=>s+Number(p.amount),0);
- payOpen('Efectuar pagamento','<div class="paybox">'+lines.map(p=>'<div class="row"><span>'+esc(p.doc_number)+' · '+esc(p.description)+'</span><span>'+kz(p.amount)+'</span></div>').join('')+'<div class="row"><b>Total</b><b>'+kz(tot)+'</b></div></div><div class="field"><label for="pmM">Método de pagamento *</label><select id="pmM">'+opts(PAY_METHODS)+'</select></div><div class="field" style="margin-top:12px"><label for="pmN">Observações</label><textarea id="pmN" rows="2" maxlength="500"></textarea></div>',
+ const lines=PAY.pro.filter(p=>PAY.sel.has(p.id)&&p.staff_id===PROFILE.staff_id&&p.status==='Por pagar'&&payBal(p)>0);if(!lines.length)return;
+ const bal=payR2(lines.reduce((s,p)=>s+payBal(p),0));
+ payOpen('Efectuar pagamento','<div class="paybox">'+lines.map(p=>'<div class="row"><span>'+esc(p.doc_number)+' · '+esc(p.description)+(payPd(p)>0?' <span class="muted">(já pago '+kz(payPd(p))+')</span>':'')+'</span><span>'+kz(payBal(p))+'</span></div>').join('')+'<div class="row"><b>Saldo total</b><b>'+kz(bal)+'</b></div></div><div class="field"><label for="pmAmt">Valor que vai pagar (Kz) *</label><input id="pmAmt" type="number" min="0.01" step="0.01" max="'+bal+'" value="'+bal.toFixed(2)+'"><span class="hint">Pode pagar só uma parte. O valor é abatido da parcela mais antiga para a mais recente; o que faltar continua por pagar, com o vencimento original.</span></div><div class="field" style="margin-top:12px"><label for="pmM">Método de pagamento *</label><select id="pmM">'+opts(PAY_METHODS)+'</select></div><div class="field" style="margin-top:12px"><label for="pmN">Observações</label><textarea id="pmN" rows="2" maxlength="500"></textarea></div>',
  [{label:'Cancelar',cls:'secondary'},{label:'Confirmar',fn:async()=>{
-  const rid=await payRpc('av_create_payment_request',{p_proformas:lines.map(p=>p.id),p_method:$('pmM').value,p_notes:$('pmN').value.trim()||null});
+  const amt=payR2(parseFloat($('pmAmt').value));
+  if(!(amt>0)){alert('Indique o valor que vai pagar.');return false}
+  if(amt>bal){alert('O valor não pode exceder o saldo ('+kz(bal)+').');return false}
+  const args={p_proformas:lines.map(p=>p.id),p_method:$('pmM').value,p_notes:$('pmN').value.trim()||null};
+  if(amt<bal)args.p_amount=amt;
+  const rid=await payRpc('av_create_payment_request',args);
   if(rid===false)return false;PAY.sel.clear();payRender();setTimeout(()=>payHow(rid),0)}}])}
 function payHow(rid){
  const r=PAY.req.find(x=>x.id===rid);if(!r)return;
@@ -3242,8 +3273,7 @@ document.addEventListener('click',async e=>{
  if(k==='csv')payCsv();
  else if(k==='iprint')payPrintInvoice(id);else if(k==='cprint')payPrintCharge(id);
  else if(k==='proof'){const r=PAY.req.find(x=>x.id===id);if(r&&r.proof_path)payProofOpen(r.proof_path)}
- else if(k==='confirm'){const r=PAY.req.find(x=>x.id===id);if(!r)return;
-  if(await askConfirm({title:'Confirmar pagamento?',message:payNm(r.staff_id)+' · '+kz(r.total)+' · '+r.method,detail:'Confirme o valor e a data no extracto antes de continuar. Será emitida a nota de pagamento.',confirmLabel:'Confirmar pagamento'}))payRpc('av_confirm_payment',{p_request:id},'Pagamento confirmado. Nota de pagamento emitida.')}
+ else if(k==='confirm'){const r=PAY.req.find(x=>x.id===id);if(!r)return;payConfirmOpen(r)}
  else if(k==='reject')payReason('Rejeitar pagamento','Motivo (o formando vai vê-lo)',v=>payRpc('av_reject_payment',{p_request:id,p_reason:v},'Pagamento rejeitado.'),'Rejeitar');
  else if(k==='pvoid')payReason('Anular parcela','Motivo da anulação',v=>payRpc('av_void_proforma',{p_id:id,p_reason:v},'Parcela anulada.'),'Anular');
  else if(k==='ivoid')payReason('Anular nota de pagamento','Motivo da anulação',v=>payRpc('av_void_invoice',{p_invoice:id,p_reason:v},'Nota de pagamento anulada. As parcelas voltaram a «Por pagar».'),'Anular nota de pagamento');
