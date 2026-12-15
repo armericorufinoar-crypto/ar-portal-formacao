@@ -4078,8 +4078,9 @@ function trLeagueHTML(){const g=TRS.lg;if(!g)return '';
  rows.forEach((x,i)=>{if(!keep.has(i))return;if(last>=0&&i-last>1)h+='<div class="muted smalltext" style="text-align:center">⋯</div>';last=i;
   h+='<div class="tr-lr r'+x.rank+(x.me?' me':'')+'"><span class="p">'+x.rank+'</span><span>'+trAvatarSVG(x.av,24)+esc(String(x.real||'').trim()||x.name)+(x.me?' (eu)':'')+trTierChip(x.tier)+' <small>'+x.days+' dia(s)</small></span><b>'+x.xp+' XP</b></div>'});
  const ws=g.week_start?trDm(g.week_start):'';
- const mv=g.moved,mvH=mv?'<div class="tr-mv '+(mv.to>mv.from?'up':mv.to<mv.from?'down':'same')+'">'+(mv.to>mv.from?'Subiste para a liga '+TR_TIER[mv.to]+'.':mv.to<mv.from?'Desceste para a liga '+TR_TIER[mv.to]+'. Esta semana há revanche.':'Ficaste na liga '+TR_TIER[mv.to]+'.')+' (semana passada: '+mv.rank+'.º lugar)</div>':'';
- return '<div class="card"><div class="cardhead"><h2>Liga da turma '+trTierChip(g.tier)+'</h2><span class="tag">semana de '+esc(ws)+'</span></div>'+mvH
+ let we='';try{const d=new Date(g.week_start+'T12:00:00');d.setDate(d.getDate()+6);we=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)}catch(_){}
+ const mv=g.moved,mvH=mv?'<div class="tr-mv '+(mv.to>mv.from?'up':mv.to<mv.from?'down':'same')+'">'+'Semana passada ('+mv.rank+'.º lugar): '+(mv.to>mv.from?'subiste para a liga '+TR_TIER[mv.to]+'.':mv.to<mv.from?'desceste para a liga '+TR_TIER[mv.to]+'. Esta semana há revanche.':'ficaste na liga '+TR_TIER[mv.to]+'.')+'</div>':'';
+ return '<div class="card"><div class="cardhead"><h2>Liga da turma '+trTierChip(g.tier)+'</h2><span class="tag">Esta semana · '+esc(ws)+(we?' a '+esc(we):'')+' · em curso</span></div>'+mvH
   +(h?'<div class="tr-lg">'+h+'</div>':'<p class="muted smalltext" style="margin:0">Ainda ninguém somou XP esta semana. Seja o primeiro.</p>')
   +'<div class="tr-lgf"><span class="muted smalltext">Só conta o XP do treino, não afecta a pauta. Mostra os 3 primeiros e os vizinhos. Aparecem com o nome registado.</span><button type="button" class="btn secondary small" data-tr-nick>'+(g.nick?'Alcunha: '+esc(g.nick):'Escolher alcunha')+'</button></div></div>'}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-tr-nick]');if(!b)return;
