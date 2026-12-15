@@ -4215,12 +4215,14 @@ async function trLigaOpen(){const box=$('trLigaBody');if(!box)return;
 async function trLigaLoad(){const box=$('trLigaBody');if(!box)return;TRL.rows=null;TRL.err='';
  if(TRL.coh){const r=await SB.rpc('av_train_league_cohort',{p_cohort:TRL.coh,p_back:TRL.back});if(r.error)TRL.err=r.error.message||'erro';else{TRL.rows=r.data.rows||[];TRL.week=r.data.week_start}}
  trLigaRender()}
+/* nome real do formando na Liga do formador: campo devolvido pelo servidor ou, em alternativa, a ficha ligada */
+function trLigaReal(x){const r=x&&(x.real||x.real_name||x.full_name||x.student_name);if(r&&String(r).trim())return String(r).trim();const sid=x&&(x.staff_id||x.staffId);const f=sid?staffById(sid):null;return f&&f.name?String(f.name):''}
 function trLigaRender(){const box=$('trLigaBody');if(!box)return;
  const opts=(TRL.cohorts||[]).map(c=>'<option value="'+esc(c.id)+'"'+(c.id===TRL.coh?' selected':'')+'>'+esc(c.name)+'</option>').join('');
  let list='';
  if(TRL.err)list='<div class="notice">Não foi possível carregar a liga (ficheiro m360_treino_liga_formador.sql aplicado?): '+esc(TRL.err)+'</div>';
  else if(TRL.rows&&!TRL.rows.length)list='<p class="muted">Ninguém somou XP nesta semana.</p>';
- else if(TRL.rows)list='<div class="tr-lg">'+TRL.rows.map(x=>'<div class="tr-lr r'+x.rank+'"><span class="p">'+x.rank+'</span><span>'+trAvatarSVG(x.av,24)+esc(x.name)+trTierChip(x.tier)+(x.real?' <small>('+esc(x.real)+')</small>':'')+' <small>'+x.days+' dia(s)</small></span><b>'+x.xp+' XP</b></div>').join('')+'</div>';
+ else if(TRL.rows)list='<div class="tr-lg">'+TRL.rows.map(x=>'<div class="tr-lr r'+x.rank+'"><span class="p">'+x.rank+'</span><span>'+trAvatarSVG(x.av,24)+(trLigaReal(x)?'<strong>'+esc(trLigaReal(x))+'</strong> <small>('+esc(x.name)+')</small>':esc(x.name))+trTierChip(x.tier)+' <small>'+x.days+' dia(s)</small></span><b>'+x.xp+' XP</b></div>').join('')+'</div>';
  box.innerHTML='<div class="card"><div class="cardhead"><h2>Liga da turma</h2><span class="tag">semana de '+esc(TRL.week?trDm(TRL.week):'—')+'</span></div>'
   +'<div class="toolbar"><select id="trLgCoh" aria-label="Turma">'+opts+'</select><select id="trLgBack" aria-label="Semana"><option value="0"'+(TRL.back?'':' selected')+'>Esta semana</option><option value="1"'+(TRL.back?' selected':'')+'>Semana passada</option></select><button type="button" class="btn" data-tr-cer'+(TRL.rows&&TRL.rows.length?'':' disabled')+'>Projectar cerimónia</button></div>'+list
   +'<p class="muted smalltext">Só conta o XP do treino. Não afecta a pauta.</p></div>'}
