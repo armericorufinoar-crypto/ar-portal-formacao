@@ -3036,12 +3036,20 @@ function payPrintInvoice(invId){
  BRAND.open('Nota de pagamento '+inv.invoice_number,{kicker:'Comprovativo',tipo:'Nota de Pagamento',numero:inv.invoice_number,data:'Data: '+payDate(inv.issued_at),stamp:inv.status==='Anulada'?'ANULADA':'PAGO',stampColor:inv.status==='Anulada'?BRAND.crimson:'#15803d'},body,s)}
 function payPrintCharge(pid){
  const p=PAY.pro.find(x=>x.id===pid);if(!p)return;
- const s=PAY.set||{},st=payStf(p.staff_id)||{},late=payOver(p),paid=p.status==='Paga',void_=p.status==='Anulada',part=!paid&&!void_&&payPd(p)>0;
- const body=brandParty(st,{l:'Vencimento',v:fmt(p.due_date),s:late?'<b style="color:#C8101E">Em atraso</b>':'Estado: '+esc(part?'Paga parcialmente':p.status)})
-  +'<table><thead><tr><th>N.º doc.</th><th>Descrição</th><th class="r">Valor (Kz)</th>'+(part?'<th class="r">Já pago (Kz)</th><th class="r">Saldo (Kz)</th>':'')+'</tr></thead><tbody><tr><td>'+esc(p.doc_number)+'</td><td>'+esc(p.description)+'</td><td class="r">'+kz(p.amount)+'</td>'+(part?'<td class="r">'+kz(payPd(p))+'</td><td class="r">'+kz(payBal(p))+'</td>':'')+'</tr></tbody></table>'
-  +'<div class="tot"><div><span>'+(part?'Saldo a pagar':'Total a pagar')+'</span><b>'+kz(paid?0:payBal(p))+'</b></div></div>'+(paid||void_?'':brandPayBox(s))
-  +'<p class="note">'+(paid?'Esta parcela já se encontra paga.':part?'Esta parcela já tem pagamentos parciais. Pague o saldo indicado e submeta o comprovativo na plataforma.':'Após o pagamento, submeta o comprovativo na plataforma para emissão da nota de pagamento.')+'</p>';
- BRAND.open('Nota de cobrança '+p.doc_number,{kicker:'Aviso de pagamento',tipo:'Nota de Cobrança',numero:p.doc_number,data:'Vencimento: '+fmt(p.due_date),stamp:paid?'PAGA':void_?'ANULADA':late?'EM ATRASO':part?'PARCIAL':'',stampColor:paid?'#15803d':BRAND.crimson},body,s)}
+ const s=PAY.set||{},st=payStf(p.staff_id)||{},paid=p.status==='Paga',void_=p.status==='Anulada',open=!paid&&!void_;
+ /* A nota de uma parcela arrasta o saldo em dívida das parcelas anteriores (dívida acumulada) */
+ const mine=PAY.pro.filter(x=>x.staff_id===p.staff_id&&x.status!=='Anulada'&&payBal(x)>0),ix=PAY.pro.indexOf(p),
+  prev=open?mine.filter(x=>x.id!==p.id&&PAY.pro.indexOf(x)<ix):[],fut=open?mine.filter(x=>x.id!==p.id&&PAY.pro.indexOf(x)>ix):[],
+  rows=open?prev.concat([p]):[p],tot=open?payR2(rows.reduce((a,x)=>a+payBal(x),0)):0,futSum=payR2(fut.reduce((a,x)=>a+payBal(x),0)),
+  ext=open&&(prev.length>0||payPd(p)>0),late=open&&rows.some(payOver);
+ const body=brandParty(st,{l:'Vencimento',v:fmt(p.due_date),s:late?'<b style="color:#C8101E">Em atraso</b>':'Estado: '+esc(open&&payPd(p)>0?'Paga parcialmente':p.status)})
+  +'<table><thead><tr><th>N.º doc.</th><th>Descrição</th><th>Vencimento</th><th class="r">Valor (Kz)</th>'+(ext?'<th class="r">Já pago (Kz)</th><th class="r">Saldo (Kz)</th>':'')+'</tr></thead><tbody>'
+  +rows.map(x=>'<tr><td>'+esc(x.doc_number)+'</td><td>'+esc(x.description)+(x.id!==p.id?' <span class="note">(saldo anterior em dívida)</span>':'')+'</td><td>'+fmt(x.due_date)+'</td><td class="r">'+kz(x.amount)+'</td>'+(ext?'<td class="r">'+kz(payPd(x))+'</td><td class="r">'+kz(payBal(x))+'</td>':'')+'</tr>').join('')+'</tbody></table>'
+  +'<div class="tot"><div><span>'+(ext?'Total em dívida a pagar':'Total a pagar')+'</span><b>'+kz(tot)+'</b></div></div>'
+  +(fut.length?'<p class="note">Não inclui '+fut.length+' parcela(s) ainda por vencer ('+kz(futSum)+'). <b>Dívida global do formando: '+kz(payR2(tot+futSum))+'</b>.</p>':'')
+  +(open?brandPayBox(s):'')
+  +'<p class="note">'+(paid?'Esta parcela já se encontra paga.':ext?'Esta nota inclui o saldo das parcelas anteriores ainda em dívida. Pague o valor indicado e submeta o comprovativo na plataforma.':'Após o pagamento, submeta o comprovativo na plataforma para emissão da nota de pagamento.')+'</p>';
+ BRAND.open('Nota de cobrança '+p.doc_number,{kicker:'Aviso de pagamento',tipo:'Nota de Cobrança',numero:p.doc_number,data:'Vencimento: '+fmt(p.due_date),stamp:paid?'PAGA':void_?'ANULADA':late?'EM ATRASO':ext?'PARCIAL':'',stampColor:paid?'#15803d':BRAND.crimson},body,s)}
 /* ===== Certificado de participação · marca EXCELSA (A4 horizontal) ===== */
 function certStats(s){const sess=heldSessions().filter(x=>(s.areas||[]).includes(x.area)),a=read(KEYS.attendance);let att=0,mk=0;sess.forEach(x=>{const r=a.find(y=>y.sessionId===x.id)?.records?.[s.id];if(r){mk++;if(r==='Presente')att++}});return{att,tot:sess.length,pct:mk?Math.round(att/mk*100):null}}
 function certOpen(sid){if(!PROFILE||PROFILE.role!=='admin'){toast('Apenas a administração emite certificados.');return}const s=staffById(sid);if(!s)return;const st=certStats(s);
