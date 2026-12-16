@@ -4258,7 +4258,7 @@ function trBankRender(){
   +'<div class="card"><div class="muted smalltext">Total</div><strong class="tr-sv">'+rows.filter(r=>r.active).length+'</strong><div class="muted smalltext">activas · '+rows.length+' no banco</div></div>';
  const sel=(id,cur,opts)=>'<select id="'+id+'">'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
  box.innerHTML='<div class="tr-lv">'+tiles+'</div>'
-  +'<div class="card"><div class="cardhead"><h2>Banco de treino</h2><div class="tr-tools"><button type="button" class="btn" data-tr-bnew>+ Nova pergunta</button><button type="button" class="btn secondary" data-tr-bcsv>Importar CSV</button><button type="button" class="btn secondary" data-tr-bact>Activar as filtradas</button><button type="button" class="btn danger" id="trbDel" data-tr-bdel disabled>Eliminar seleccionadas</button></div></div>'
+  +'<div class="card"><div class="cardhead"><h2>Banco de treino</h2><div class="tr-tools"><button type="button" class="btn" data-tr-bnew>+ Nova pergunta</button><button type="button" class="btn secondary" data-tr-bcsv>Importar CSV</button><button type="button" class="btn secondary" data-tr-bact>Activar as filtradas</button><button type="button" class="btn secondary" data-tr-bdeact>Desactivar as filtradas</button><button type="button" class="btn danger" id="trbDel" data-tr-bdel disabled>Eliminar seleccionadas</button></div></div>'
   +'<details class="clnote-d"><summary>Como obter um lote de perguntas com o Claude</summary>'+claudeBlock('treino','trb')+'</details>'+'<div class="tr-filters"><input id="trbSearch" type="search" placeholder="Pesquisar enunciado ou tema" value="'+esc(f.q)+'">'
   +sel('trbLv',f.lv,[['','Todos os níveis']].concat(TR_LV))
   +sel('trbTh',f.th,[['','Todos os temas']].concat(themes.map(t=>[t,t])))
@@ -4371,6 +4371,16 @@ function trBankActivate(){
     toast(ids.length+' pergunta(s) activadas.');await trBankReload();return true}
    catch(er){alert('Não foi possível activar: '+(er.message||er));await trBankReload();return false}}}])}
 
+function trBankDeactivate(){
+ const todo=trBankFiltered().filter(r=>r.active);
+ if(!todo.length){alert('Não há perguntas activas nos filtros actuais.');return}
+ trOpen('Desactivar perguntas','<p>Vai passar a rascunho <strong>'+todo.length+'</strong> pergunta(s) activas nos filtros actuais. Deixam de aparecer no treino dos formandos, mas ficam no banco e podem ser activadas outra vez.</p>',
+  [{label:'Cancelar',cls:'secondary'},{label:'Desactivar',fn:async()=>{
+   const ids=todo.map(r=>r.id);
+   try{for(let i=0;i<ids.length;i+=100){const r=await SB.from('av_train_questions').update({active:false}).in('id',ids.slice(i,i+100));if(r.error)throw r.error}
+    toast(ids.length+' pergunta(s) passaram a rascunho.');await trBankReload();return true}
+   catch(er){alert('Não foi possível desactivar: '+(er.message||er));await trBankReload();return false}}}])}
+
 /* importar de testes existentes (cópia; entra como rascunho) */
 function trImportOpen(){
  const tests=(typeof MAT!=='undefined'?MAT:[]).filter(m=>m.kind==='teste').map(m=>{
@@ -4466,7 +4476,7 @@ function trCsvPreview(txt){
 
 /* --- eventos da fase 2 --- */
 document.addEventListener('click',async e=>{
- const b=e.target.closest&&e.target.closest('[data-tr-start],[data-tr-extra],[data-tr-ans],[data-tr-numgo],[data-tr-ordmv],[data-tr-ordgo],[data-tr-next],[data-tr-end],[data-tr-tab],[data-tr-bnew],[data-tr-bedit],[data-tr-bimp],[data-tr-bcsv],[data-tr-bact],[data-tr-bdel],[data-trq-oadd],[data-trq-orm]');
+ const b=e.target.closest&&e.target.closest('[data-tr-start],[data-tr-extra],[data-tr-ans],[data-tr-numgo],[data-tr-ordmv],[data-tr-ordgo],[data-tr-next],[data-tr-end],[data-tr-tab],[data-tr-bnew],[data-tr-bedit],[data-tr-bimp],[data-tr-bcsv],[data-tr-bact],[data-tr-bdeact],[data-tr-bdel],[data-trq-oadd],[data-trq-orm]');
  if(!b)return;
  if(b.hasAttribute('data-tr-start'))return trSessionStart();
  if(b.hasAttribute('data-tr-extra'))return trSessionStart(true);
@@ -4482,6 +4492,7 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-tr-bimp'))return trImportOpen();
  if(b.hasAttribute('data-tr-bcsv'))return trCsvOpen('');
  if(b.hasAttribute('data-tr-bact'))return trBankActivate();
+ if(b.hasAttribute('data-tr-bdeact'))return trBankDeactivate();
  if(b.hasAttribute('data-tr-bdel'))return trBankDelete();
  if(b.hasAttribute('data-trq-oadd')){trEdSync();TRB.ed.opts.push('');return trEdRedraw()}
  if(b.dataset.trqOrm!==undefined){trEdSync();const i=Number(b.dataset.trqOrm),ed=TRB.ed;if(ed.opts.length<=2)return;ed.opts.splice(i,1);if(ed.cor===i)ed.cor=0;else if(ed.cor>i)ed.cor--;return trEdRedraw()}
