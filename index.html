@@ -4072,7 +4072,21 @@ document.addEventListener('click',async e=>{const t=UI.avatar&&e.target.closest&
  if(t.hasAttribute('data-av-save')){t.disabled=true;const code=TRAV.v.join('');if(!trAvOpen(TRAV.v[4])){t.disabled=false;toast('Extra ainda bloqueado');return}const r=await SB.rpc('av_train_set_avatar',{p_code:code});
   if(r.error){t.disabled=false;alert('Não foi possível guardar o avatar (migrações 031/032 aplicadas?): '+(r.error.message||''));return}
   if(bx)bx.remove();if(TRS.lg)TRS.lg.avatar=code;toast('Avatar guardado');TRS.lg=null;trLeagueLoad()}});
-function trLeagueHTML(){const g=TRS.lg;if(!g)return '';
+/* Liga do formando: escolher entre a semana actual e a anterior */
+function trLgSwitch(){return '<div class="actions" role="group" aria-label="Semana da liga" style="margin-bottom:12px">'+[[0,'Semana actual'],[1,'Semana anterior']].map(x=>'<button type="button" class="btn small'+((TRS.lgBack||0)===x[0]?'':' secondary')+'" aria-pressed="'+((TRS.lgBack||0)===x[0])+'" data-tr-lgw="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'}
+function trLeaguePrevHTML(){const g=TRS.lgPrev;let ws='',we='',body='';
+ if(!g)body='<p class="muted">A carregar…</p>';
+ else if(g.err)body='<div class="notice">'+esc(g.err)+'</div>';
+ else{if(g.week_start){ws=trDm(g.week_start);const d=new Date(g.week_start+'T12:00:00');d.setDate(d.getDate()+6);we=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)}
+  const rows=g.rows||[];
+  body=rows.length?'<div class="tr-lg">'+rows.map(x=>'<div class="tr-lr r'+x.rank+(x.me?' me':'')+'"><span class="p">'+x.rank+'</span><span>'+trAvatarSVG(x.av,24)+esc(String(x.real||'').trim()||x.name)+(x.me?' (eu)':'')+trTierChip(x.tier)+' <small>'+x.days+' dia(s)</small></span><b>'+x.xp+' XP</b></div>').join('')+'</div>':'<p class="muted smalltext" style="margin:0">Ninguém somou XP na semana anterior.</p>'}
+ return '<div class="card"><div class="cardhead"><h2>Liga da turma</h2><span class="tag">Semana anterior'+(ws?' · '+esc(ws)+' a '+esc(we):'')+'</span></div>'+trLgSwitch()+body+'</div>'}
+async function trLeaguePrevLoad(){TRS.lgPrev=null;trStRender(1);
+ try{const r=await SB.rpc('av_train_league_prev');if(r.error)throw r.error;TRS.lgPrev=r.data||{rows:[]}}
+ catch(e){TRS.lgPrev={err:e&&e.code==='PGRST202'?'A semana anterior ainda não está activa no servidor.':'Não foi possível carregar a semana anterior. Tente novamente.'}}
+ if(TRS.lgBack===1&&!(TRS.sess&&$('trLesson')&&$('trLesson').classList.contains('open')))trStRender(1)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tr-lgw]');if(!b)return;const v=Number(b.dataset.trLgw);if(v===(TRS.lgBack||0)&&!(v&&TRS.lgPrev&&TRS.lgPrev.err))return;TRS.lgBack=v;if(v)trLeaguePrevLoad();else trStRender(1)});
+function trLeagueHTML(){if(TRS.lgBack===1)return trLeaguePrevHTML();const g=TRS.lg;if(!g)return '';
  const rows=g.rows||[],me=rows.findIndex(x=>x.me);
  /* pódio (top 3) + vizinhos do formando, para ninguém ficar desmotivado no fim da lista */
  const keep=new Set(rows.map((_,i)=>i));
@@ -4082,7 +4096,7 @@ function trLeagueHTML(){const g=TRS.lg;if(!g)return '';
  const ws=g.week_start?trDm(g.week_start):'';
  let we='';try{const d=new Date(g.week_start+'T12:00:00');d.setDate(d.getDate()+6);we=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)}catch(_){}
  const mv=g.moved,mvH=mv?'<div class="tr-mv '+(mv.to>mv.from?'up':mv.to<mv.from?'down':'same')+'">'+'Semana passada ('+mv.rank+'.º lugar): '+(mv.to>mv.from?'subiste para a liga '+TR_TIER[mv.to]+'.':mv.to<mv.from?'desceste para a liga '+TR_TIER[mv.to]+'. Esta semana há revanche.':'ficaste na liga '+TR_TIER[mv.to]+'.')+'</div>':'';
- return '<div class="card"><div class="cardhead"><h2>Liga da turma '+trTierChip(g.tier)+'</h2><span class="tag">Esta semana · '+esc(ws)+(we?' a '+esc(we):'')+' · em curso</span></div>'+mvH
+ return '<div class="card"><div class="cardhead"><h2>Liga da turma '+trTierChip(g.tier)+'</h2><span class="tag">Esta semana · '+esc(ws)+(we?' a '+esc(we):'')+' · em curso</span></div>'+trLgSwitch()+mvH
   +(h?'<div class="tr-lg">'+h+'</div>':'<p class="muted smalltext" style="margin:0">Ainda ninguém somou XP esta semana. Seja o primeiro.</p>')
   +'<div class="tr-lgf"><span class="muted smalltext">Só conta o XP do treino, não afecta a pauta. Aparecem todos os colegas que já somaram XP esta semana, com o nome registado.</span><button type="button" class="btn secondary small" data-tr-nick>'+(g.nick?'Alcunha: '+esc(g.nick):'Escolher alcunha')+'</button></div></div>'}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-tr-nick]');if(!b)return;
