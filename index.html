@@ -2962,7 +2962,33 @@ function payRTag(r){const m={'Aguarda pagamento':'warn','Comprovativo enviado':'
 function payDocs(rid){const ids=PAY.items.filter(i=>i.request_id===rid).map(i=>i.proforma_id);return PAY.pro.filter(p=>ids.includes(p.id))}
 function payErrHtml(e){const m=String((e&&e.message)||e||''),miss=/does not exist|schema cache|PGRST205|42P01/.test(m+' '+((e&&e.code)||''));
  return '<div class="notice">'+(miss?'O módulo de pagamentos ainda não está instalado no servidor. Execute o ficheiro <b>m160_pagamentos.sql</b> no Supabase.':'Não foi possível carregar os pagamentos: '+esc(m))+'</div>'}
+/* ===== Fase 3D · Facturação lida das finanças (só para quem está em av_fin_portal) ===== */
+const FIN_PORTAL='https://veqrinxwptjeopitdmeu.supabase.co/functions/v1/portal-formando';
+async function payFinOn(){if(!PROFILE||PROFILE.role!=='collaborator')return false;
+ try{const r=await SB.rpc('av_fin_portal_on');return !r.error&&r.data===true}catch{return false}}
+async function payFinCall(body){
+ const s=(await SB.auth.getSession()).data.session;if(!s)throw new Error('A sessão expirou. Entre novamente.');
+ const form=body instanceof FormData,h={Authorization:'Bearer '+s.access_token};if(!form)h['Content-Type']='application/json';
+ const r=await fetch(FIN_PORTAL,{method:'POST',headers:h,body:form?body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error||'Não foi possível contactar as finanças.');return j}
+/* converte os dados das finanças para a forma que o ecrã e as notas já usam */
+function payFinMap(d,me){
+ const all=d.pagamentos||[],st=p=>p.status==='Anulado'?'Cancelado':p.status,
+  why=p=>p.status==='Anulado'?'Nota anulada: '+(p.void_reason||''):(p.void_reason||'');
+ return{plans:[],
+  pro:(d.parcelas||[]).map(p=>Object.assign({},p,{staff_id:me,kind:'Formações'})).sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))||String(a.doc_number).localeCompare(String(b.doc_number),'pt',{numeric:true})),
+  req:all.map(p=>({id:p.id,staff_id:me,method:p.method,total:p.declared_total??p.total,received_total:p.status==='Confirmado'?p.total:null,status:st(p),review_note:why(p),created_at:p.created_at,proof_path:p.tem_comprovativo?'sim':null})),
+  items:all.flatMap(p=>(p.fin_payment_items||[]).map(i=>({request_id:p.id,proforma_id:i.charge_id,amount:i.amount}))),
+  inv:all.filter(p=>p.receipt_number).map(p=>({id:p.id,staff_id:me,request_id:p.id,invoice_number:p.receipt_number,total:p.total,status:p.status==='Anulado'?'Anulada':'Emitida',issued_at:p.paid_date||p.created_at})),
+  set:Object.assign({},d.definicoes,{invoice_footer:(d.definicoes||{}).footer})}}
+async function payFinRpc(fn,args){
+ if(fn==='av_create_payment_request')return(await payFinCall({accao:'criar',parcelas:args.p_proformas,metodo:args.p_method,valor:args.p_amount??null,observacoes:args.p_notes})).id;
+ if(fn==='av_cancel_payment_request'){await payFinCall({accao:'cancelar',id:args.p_request});return true}
+ throw new Error('Acção indisponível.')}
 async function payLoad(){
+ PAY.fin=await payFinOn();
+ if(PAY.fin){Object.assign(PAY,payFinMap(await payFinCall({accao:'dados'}),PROFILE.staff_id));
+  const free=new Set(PAY.pro.filter(p=>p.status==='Por pagar').map(p=>p.id));[...PAY.sel].forEach(i=>{if(!free.has(i))PAY.sel.delete(i)});return}
  const q=t=>SB.from(t).select('*').limit(5000);
  const R=await Promise.all([q('av_fee_plans'),q('av_proformas'),q('av_payment_requests'),q('av_payment_request_items'),q('av_invoices'),SB.from('av_pay_settings').select('*').eq('id',1).maybeSingle()]);
  R.forEach(r=>{if(r.error)throw r.error});
@@ -2975,7 +3001,7 @@ async function payLoad(){
  const ok=new Set(PAY.pro.filter(p=>p.status==='Por pagar').map(p=>p.id));[...PAY.sel].forEach(i=>{if(!ok.has(i))PAY.sel.delete(i)})}
 function payRender(){if(!PROFILE)return;if(PROFILE.role==='collaborator')payStRender();else if(payIsAdmin())payAdminRender()}
 async function payRpc(fn,args,okMsg){
- try{const r=await SB.rpc(fn,args);if(r.error)throw r.error;
+ try{const r=PAY.fin?{data:await payFinRpc(fn,args)}:await SB.rpc(fn,args);if(r.error)throw r.error;
   await payLoad();payRender();
   if(okMsg)toast(typeof okMsg==='function'?okMsg(r.data):okMsg);
   return r.data==null?true:r.data}
@@ -3262,6 +3288,9 @@ async function payUpload(rid,f){
  const T={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
  if(!T[f.type]){alert('Use um ficheiro PDF, JPG ou PNG.');return false}
  if(f.size>5*1024*1024){alert('O ficheiro excede 5 MB.');return false}
+ if(PAY.fin){const d=new FormData();d.append('id',rid);d.append('file',f);
+  try{await payFinCall(d);toast('Comprovativo enviado. A administração vai confirmar o pagamento.');await payLoad();payRender();return true}
+  catch(e){alert('Não foi possível enviar o comprovativo: '+(e.message||e));return false}}
  const path=PROFILE.staff_id+'/'+rid+'_'+Date.now()+'.'+T[f.type];
  try{const u=await SB.storage.from('av-comprovativos').upload(path,f,{contentType:f.type,upsert:false});if(u.error)throw u.error;
   const r=await SB.rpc('av_attach_proof',{p_request:rid,p_path:path});if(r.error){try{await SB.storage.from('av-comprovativos').remove([path])}catch{}throw r.error}
