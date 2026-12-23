@@ -1451,7 +1451,7 @@ function crmInit(){
  CRM_DEALS.forEach(d=>{d.etapa=crmEt(d.etapa);if(!d.codigo)d.codigo=crmNextCode()});
  crmSave();
 }
-function crmOpenModal(item){CRM_EDIT=item?item.id:null;const x=item||{};const content=$('crmModalContent');
+function crmOpenModal(item){if(item&&item.formandoId&&CRM_LOCK.includes(item.formandoId)){toast('Este formando já tem notas de pagamento e não pode ser editado.');return}CRM_EDIT=item?item.id:null;const x=item||{};const content=$('crmModalContent');
  const fields=[
   ['nome','Nome completo','text',x.nome||'',true],['profissao','Profissão','text',x.profissao||''],
   ['email','E-mail','email',x.email||''],['telefone','Telefone','tel',x.telefone||''],
@@ -1564,11 +1564,11 @@ function crmPay(x){if(x.etapa!=='GANHO')return null;if(!x.formandoId)return{k:'b
   const e=CRM_FIN[x.formandoId]||'sem';
   return{gratuito:{k:'info',t:'Gratuito'},paga:{k:'ok',t:'✓ 1.ª parcela paga'},parcial:{k:'warn',t:'1.ª parcela paga em parte'},pendente:{k:'warn',t:'1.ª parcela por confirmar'},atraso:{k:'bad',t:'1.ª parcela em atraso'},aguarda:{k:'warn',t:'Aguarda 1.ª parcela'},sem:{k:'bad',t:'Sem parcelas'}}[e]}
 /* Fase 3E · estado vindo das finanças, só para o administrador */
-let CRM_FIN={};
+let CRM_FIN={},CRM_LOCK=[];
 async function crmFinLoad(){if(!PROFILE||PROFILE.role!=='admin')return;
  try{const s=(await SB.auth.getSession()).data.session;if(!s)return;
   const r=await fetch(FIN_PORTAL.replace('portal-formando','portal-crm'),{method:'POST',headers:{Authorization:'Bearer '+s.access_token}});if(!r.ok)throw new Error(r.status);
-  CRM_FIN=(await r.json()).estados||{};CRM_PAYREADY=true}catch(e){CRM_FIN={};CRM_PAYREADY=false;toast('Não foi possível ler os pagamentos das finanças.')}
+  const j=await r.json();CRM_FIN=j.estados||{};CRM_LOCK=j.bloqueados||[];CRM_PAYREADY=true}catch(e){CRM_FIN={};CRM_PAYREADY=false;toast('Não foi possível ler os pagamentos das finanças.')}
  crmRenderAll()}
 const crmIni=n=>(String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
 const crmWhen=d=>{if(!d)return '';const n=Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);return n===0?'Hoje':n===1?'Amanhã':n===-1?'Ontem':crmDate(d)};
