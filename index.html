@@ -6156,6 +6156,32 @@ function modFromHash(){
 window.addEventListener('popstate',modFromHash);
 (function(){let n=0;const iv=setInterval(function(){n++;if(typeof PROFILE!=='undefined'&&PROFILE&&PROFILE.role!=='collaborator'){clearInterval(iv);setTimeout(modFromHash,700)}else if(n>100)clearInterval(iv)},300)})();
 hlpInit();boot();
+/* ===== Pedidos do Comercial: aceitar ou recusar o formando ===== */
+(()=>{let P=[];
+const admin=()=>typeof PROFILE!=='undefined'&&PROFILE&&PROFILE.role==='admin';
+async function call(body){const s=(await SB.auth.getSession()).data.session;if(!s)throw new Error('Sem sessão.');
+ const r=await fetch(FIN_PORTAL.replace('portal-formando','portal-pedidos'),{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erro '+r.status);return j}
+function draw(){const page=$('page-staff');let box=$('comPedidos');
+ if(!box){box=document.createElement('div');box.id='comPedidos';box.className='card';page.querySelector('.pagehead').after(box)}
+ box.classList.toggle('hidden',!P.length);
+ box.innerHTML=`<div class="cardhead"><h2>Pedidos do Comercial (${P.length})</h2></div>`+P.map((p,i)=>`<div class="trow"><div><strong>${esc(p.name||'')}</strong><small>${esc([p.code,p.cohort,p.phone||p.whatsapp].filter(Boolean).join(' · '))}</small></div><div class="actions"><button class="btn small" data-ped="${i}">Aceitar</button><button class="btn secondary small" data-ped-no="${i}">Recusar</button></div></div>`).join('');
+ const b=document.querySelector('#mainNav button[data-page="staff"]');
+ if(b){let n=b.querySelector('[data-ped-n]');if(!n){n=document.createElement('span');n.className='tag warn';n.dataset.pedN='';b.append(n)}n.textContent=P.length||'';n.classList.toggle('hidden',!P.length)}}
+async function load(){if(!admin())return;try{P=(await call()).pedidos;draw()}catch(e){console.warn('pedidos',e.message)}}
+async function decide(p,accept,formando_id){try{const r=await call({action:'decide',id:p.id,accept,formando_id});
+ toast(r.aviso||(accept?'Formando aceite e ligado à FIN.':'Pedido recusado.'))}catch(e){alert(e.message+' O pedido continua pendente.')}await load()}
+const tel=v=>String(v||'').replace(/\D/g,'').slice(-9),nm=v=>String(v||'').trim().toLowerCase();
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-ped]'),n=e.target.closest('[data-ped-no]');
+ if(n){const p=P[n.dataset.pedNo];if(await askConfirm({title:'Recusar formando?',message:p.name+' não será registado como formando. O cliente mantém-se na FIN.',danger:true}))await decide(p,false)}
+ if(a){const p=P[a.dataset.ped],ph=p.phone||p.whatsapp||'';
+  // já registado (mesmo nome e telefone ou e-mail): liga, não duplica
+  const old=read(KEYS.staff).find(s=>nm(s.name)===nm(p.name)&&((tel(ph)&&tel(s.phone)===tel(ph))||(p.email&&nm(s.email)===nm(p.email))));
+  if(old){if(await askConfirm({title:'Formando já registado',message:'Ligar este pedido a '+old.name+' ('+old.number+')?'}))await decide(p,true,old.id);return}
+  openStaff(null,{name:p.name,phone:ph,email:p.email||'',department:p.profession||''},c=>decide(p,true,c.id))}});
+const nav=navTo;navTo=function(page){nav(page);if(page==='staff'||page==='dashboard')load()};
+let tries=0;const t=setInterval(()=>{if(admin()){clearInterval(t);load()}else if(++tries>120)clearInterval(t)},1000);
+})();
 })();
 </script><style id="unslop-final">
 /* unslop · camada final. Superfícies neutras, um acento (vermelho EXCELSA), filete vermelho como assinatura.
