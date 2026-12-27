@@ -6200,7 +6200,14 @@ function draw(){const page=$('page-staff');let box=$('comPedidos');
  box.innerHTML=`<div class="cardhead"><h2>Pedidos do Comercial (${P.length})</h2></div>`+P.map((p,i)=>`<div class="trow"><div><strong>${esc(p.name||'')}</strong><small>${esc([p.code,p.cohort,p.phone||p.whatsapp].filter(Boolean).join(' · '))}</small></div><div class="actions"><button class="btn small" data-ped="${i}">Aceitar</button><button class="btn secondary small" data-ped-no="${i}">Recusar</button></div></div>`).join('');
  const b=document.querySelector('#mainNav button[data-page="staff"]');
  if(b){let n=b.querySelector('[data-ped-n]');if(!n){n=document.createElement('span');n.className='tag warn';n.dataset.pedN='';b.append(n)}n.textContent=P.length||'';n.classList.toggle('hidden',!P.length)}}
-async function load(){if(!admin())return;try{P=(await call()).pedidos;draw()}catch(e){console.warn('pedidos',e.message)}}
+// Estado do formando para a ficha do Comercial: só o identificador e o estado, nunca notas
+async function estados(){const staff=read(KEYS.staff);if(!staff.length)return;
+ // sem a lista de certificados não se envia nada, para não apagar um "certificado emitido"
+ const r=await SB.from('av_certificates').select('staff_id').limit(5000);if(r.error)throw r.error;
+ const cert=new Set(r.data.map(c=>String(c.staff_id)));
+ await call({action:'estados',estados:staff.map(s=>({id:s.id,estado:cert.has(String(s.id))?'CERTIFICADO':s.status==='Inactivo'?'INACTIVO':'EM_FORMACAO'}))})}
+async function load(){if(!admin())return;try{P=(await call()).pedidos;draw()}catch(e){console.warn('pedidos',e.message)}
+ try{await estados()}catch(e){console.warn('estados',e.message)}}
 async function decide(p,accept,formando_id){try{const r=await call({action:'decide',id:p.id,accept,formando_id});
  toast(r.aviso||(accept?'Formando aceite e ligado à FIN.':'Pedido recusado.'))}catch(e){alert(e.message+' O pedido continua pendente.')}await load()}
 const tel=v=>String(v||'').replace(/\D/g,'').slice(-9),nm=v=>String(v||'').trim().toLowerCase();
